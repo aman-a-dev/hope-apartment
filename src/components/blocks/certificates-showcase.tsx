@@ -206,7 +206,7 @@ export default function CertificatesShowcase() {
           </motion.div>
 
           {/* Orbiting certificate cards */}
-          {certificates.map((cert, i) => (
+          {certificates.slice(0, 3).map((cert, i) => (
             <OrbitCard
               key={cert.id}
               cert={cert}
