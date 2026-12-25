@@ -104,7 +104,7 @@ export const certificates = [
     date: "July 2026",
     category: "Professional Achievement",
   },
-  {
+  /*{
     id: 3,
     title: "Best Sales Supervisor of the Month",
     image: "c-3.png",
@@ -113,11 +113,11 @@ export const certificates = [
     issuer: "DOCNAH Real Estate",
     date: "July 2026",
     category: "Professional Achievement",
-  },
+  },*/
   {
     id: 4,
     title: "Bachelor of Science in Medical Laboratory Sciences",
-    image: "c-4.png",
+    image: "c-5.png",
     description:
       "Official graduation certificate awarded by the University of Gondar to Amanuel Tesfaye Hailemariam upon successful completion of a Bachelor of Science Degree in Medical Laboratory Sciences. The certificate recognizes his academic achievement with a Cumulative Grade Point Average (CGPA) of 3.06. The degree was officially awarded on October 16, 2019.",
     issuer: "University of Gondar",
@@ -127,7 +127,7 @@ export const certificates = [
   {
     id: 5,
     title: "Real Estate Sales and Leasing Certificate",
-    image: "c-5.png",
+    image: "c-4.png",
     description:
       "Certificate of Completion awarded by Abukelemsis Real Estate Training Center, under the Addis Ababa Administration TVET Office, to Amanuel Tesfaye H/Mariam for successfully completing a 90-hour non-formal TVET training program in Real Estate Sales and Leasing. The training covered sales and customer service, sales performance coordination, 3S, real estate marketing, real estate principles and ethics, digital marketing, and agency contracts and related practices.",
     issuer: "Abukelemsis Real Estate Training Center",
