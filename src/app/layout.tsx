@@ -1,30 +1,24 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Toaster } from "@/components/ui/toast"
+import { Toaster } from "@/components/ui/toast";
 import { ThemeProvider } from "@/components/common/context";
-import Navbar from "@/components/common/navbar"
-import Footer from "@/components/common/footer"
 
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html
-      lang="en"
-      className={`h-full antialiased`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full flex flex-col bg-background">
         <ThemeProvider>
-          <Navbar />
           {children}
-          <Footer />
           <Toaster />
         </ThemeProvider>
       </body>
     </html>
   );
 }
-
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://hopeapartments.et";
@@ -35,19 +29,16 @@ const DEFAULT_DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://hope-apartment.vercel.app/"),
-
   title: {
     default: "Hope Apartments",
     template: "%s | Hope Apartments",
   },
-  description: "Hope Apartment",
-
+  description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
   authors: [{ name: "Amanuel Tesfaye", url: SITE_URL }],
   creator: "Hope Apartments",
   publisher: "Hope Apartments",
   generator: "Next.js",
-
   keywords: [
     "Hope Apartments",
     "apartments in Addis Ababa",
@@ -59,7 +50,6 @@ export const metadata: Metadata = {
     "City Square Mall",
     "property valuation Addis Ababa",
   ],
-
   robots: {
     index: true,
     follow: true,
@@ -71,24 +61,17 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-
   icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "any" },
-    ],
-
+    icon: [{ url: "/favicon.ico", sizes: "any" }],
     shortcut: "/favicon.ico",
   },
-
   alternates: {
     canonical: SITE_URL,
     languages: {
       "en-ET": SITE_URL,
     },
   },
-
   category: "real estate",
-
   formatDetection: {
     email: false,
     address: false,

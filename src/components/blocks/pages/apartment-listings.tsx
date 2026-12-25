@@ -9,7 +9,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 
-import { hopeApartmentsData } from "@/lib/data";
+import { hopeApartmentsData, type ApartmentType } from "@/lib/data";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import ApartmentCard from "./apartment-card";
@@ -31,9 +31,25 @@ const headerItem = {
   },
 };
 
-export default function ApartmentListings() {
+export interface ListingApartment extends ApartmentType {
+  description?: string;
+  imageUrl?: string;
+  plans?: Array<{
+    id: string;
+    label: string;
+    termMonths: number;
+    monthlyPrice: number;
+    totalPrice: number;
+  }>;
+}
+
+export default function ApartmentListings({
+  apartments,
+}: {
+  apartments?: ListingApartment[];
+}) {
   const [query, setQuery] = useState("");
-  const all = hopeApartmentsData.apartmentTypes;
+  const all = apartments ?? hopeApartmentsData.apartmentTypes;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

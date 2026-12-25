@@ -17,6 +17,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CONTACTS, type ApartmentType } from "@/lib/data";
 import ApartmentDetailsDialog from "./apartment-details-dialog";
+import { SubscribeButton } from "@/components/payment/subscribe-button";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -35,7 +36,15 @@ const displayPhone = CONTACTS.phoneNo.replace(
 );
 
 export interface ApartmentCardProps {
-  apartment: ApartmentType;
+  apartment: ApartmentType & {
+    plans?: Array<{
+      id: string;
+      label: string;
+      termMonths: number;
+      monthlyPrice: number;
+      totalPrice: number;
+    }>;
+  };
   className?: string;
 }
 
@@ -167,6 +176,15 @@ export default function ApartmentCard({
           </div>
         </CardContent>
 
+        {apartment.plans?.[planIndex] ? (
+          <div className="px-6 pb-3">
+            <SubscribeButton
+              planId={apartment.plans[planIndex].id}
+              label={`Subscribe · ${fmt(plan.monthlyPaymentBirr)} ETB/mo`}
+              className="h-10 w-full rounded-full text-sm font-bold"
+            />
+          </div>
+        ) : null}
         <CardFooter className="flex items-center gap-2">
           <Link
             href={`tel:${CONTACTS.phoneNo}`}

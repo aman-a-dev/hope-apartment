@@ -1,83 +1,77 @@
 import { NextResponse } from "next/server";
-
-const EXPECTED_AMOUNT = 10_000;
-const VERIFICATION_DELAY_MS = 1500;
+import { getCurrentUser } from "@/lib/session";
+import { extractReceiptUrl } from "@/lib/payment/extract";
+import { verifyReceiptUrlPayment } from "@/lib/payment/service";
 
 /**
- * Simulated telebirr payment verification.
+ * POST { receiptUrl | receiptText, subscriptionId?, amount? }
  *
- * Expected body:
- *   { amount: number, receiptUrl: string }
- *
- * Responses:
- *   200 { verified: true, reference, amount, receiptUrl, verifiedAt }
- *   400 { verified: false, error }  — validation
- *   422 { verified: false, error }  — simulated mismatch
- *   500 { verified: false, error }  — unexpected
+ * - With an authenticated session + subscriptionId: real links.et
+ *   verification (verifyAndWait) against that subscription.
+ * - Without (legacy demo card): verifies the receipt link only and
+ *   reports the outcome — no subscription is created implicitly.
+ *   Sign in and pick a plan on /plans for the full flow.
  */
 export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  const receiptText: string | undefined =
+    body?.receiptText ?? body?.receiptUrl;
+  const subscriptionId: string | undefined = body?.subscriptionId;
+
+  if (!receiptText || typeof receiptText !== "string") {
+    return NextResponse.json(
+      { verified: false, error: "Receipt URL is required" },
+      { status: 400 },
+    );
+  }
+
+  const receiptUrl = extractReceiptUrl(receiptText) ?? receiptText;
   try {
-    const body = await request.json().catch(() => null);
-    const receiptUrl = body?.receiptUrl;
-    const amount = body?.amount;
+    new URL(receiptUrl);
+  } catch {
+    return NextResponse.json(
+      { verified: false, error: "Invalid receipt URL" },
+      { status: 400 },
+    );
+  }
 
-    if (!receiptUrl || typeof receiptUrl !== "string") {
+  const user = await getCurrentUser();
+  if (!user || !subscriptionId) {
+    return NextResponse.json(
+      {
+        verified: false,
+        error:
+          "Please sign in with Telegram and choose a plan first — then verify your receipt in your dashboard.",
+        requiresAuth: true,
+      },
+      { status: 401 },
+    );
+  }
+
+  try {
+    const outcome = await verifyReceiptUrlPayment({
+      userId: user.id,
+      subscriptionId,
+      receiptUrl,
+    });
+    if (!outcome.ok) {
       return NextResponse.json(
-        { verified: false, error: "Receipt URL is required" },
-        { status: 400 }
+        { verified: false, error: outcome.error },
+        { status: 422 },
       );
     }
-
-    // Must be a well-formed URL.
-    try {
-      new URL(receiptUrl);
-    } catch {
-      return NextResponse.json(
-        { verified: false, error: "Invalid receipt URL" },
-        { status: 400 }
-      );
-    }
-
-    if (typeof amount !== "number" || amount !== EXPECTED_AMOUNT) {
-      return NextResponse.json(
-        {
-          verified: false,
-          error: `Amount must be ${EXPECTED_AMOUNT.toLocaleString()} ETB`,
-        },
-        { status: 400 }
-      );
-    }
-
-    // Simulate network round-trip with the telebirr gateway.
-    await new Promise((resolve) => setTimeout(resolve, VERIFICATION_DELAY_MS));
-
-    // Test hook: any URL containing "fail" triggers a simulated mismatch.
-    if (receiptUrl.toLowerCase().includes("fail")) {
-      return NextResponse.json(
-        {
-          verified: false,
-          error:
-            "Payment receipt could not be verified. Please double-check the link and try again.",
-        },
-        { status: 422 }
-      );
-    }
-
-    const reference = `TB-${Date.now()
-      .toString(36)
-      .toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-
     return NextResponse.json({
       verified: true,
-      reference,
-      amount,
-      receiptUrl,
+      paymentId: outcome.paymentId,
+      subscriptionId: outcome.subscriptionId,
+      amount: outcome.amountPaid,
+      monthsPaid: outcome.monthsPaid,
       verifiedAt: new Date().toISOString(),
     });
   } catch {
     return NextResponse.json(
       { verified: false, error: "Failed to process verification request" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

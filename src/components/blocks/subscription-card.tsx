@@ -115,7 +115,11 @@ export default function SubscriptionCard({
       const data = await res.json();
 
       if (!res.ok || !data?.verified) {
-        throw new Error(data?.error || "Payment verification failed");
+        throw new Error(
+          data?.requiresAuth
+            ? "Please sign in with Telegram and choose a plan on the Plans page first — then verify your receipt in your dashboard."
+            : data?.error || "Payment verification failed",
+        );
       }
 
       setResult({

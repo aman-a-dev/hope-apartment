@@ -17,6 +17,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { AnimatedThemeToggler } from "@/components/common/animated-theme-toggler";
+import UserMenu from "@/components/common/user-menu";
 
 export const navItems = [
   { label: "Home", href: "/", icon: IconHome },
@@ -101,6 +102,7 @@ export default function Navbar() {
 
         {/* Right side controls */}
         <div className="flex items-center gap-2">
+          <UserMenu />
           <AnimatedThemeToggler variant="square" />
 
           <button
@@ -194,6 +196,10 @@ export default function Navbar() {
                   </motion.div>
                 );
               })}
+              <div className="flex items-center gap-3 py-4">
+                <UserMenu />
+                <span className="text-sm text-muted-foreground">Your account</span>
+              </div>
             </nav>
           </motion.div>
         )}
