@@ -227,7 +227,8 @@ export default async function DashboardPage() {
                       {n.message}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                      {formatDate(n.createdAt)} · {n.status}
+                      {formatDate(n.createdAt)} ·{" "}
+                      {n.sentAt ? "Delivered" : n.failedAt ? "Failed" : "Not sent"}
                     </p>
                   </li>
                 ))}

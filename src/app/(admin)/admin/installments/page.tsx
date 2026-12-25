@@ -1,9 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { IconCreditCard } from "@tabler/icons-react";
+import { IconCreditCard, IconReceipt } from "@tabler/icons-react";
 import { getAllInstallments } from "@/actions/admin";
-import { AdminToolbar, RelationDialog } from "@/components/admin/admin-table-tools";
+import {
+  AdminToolbar,
+  CountDialogButton,
+  RelationDialog,
+} from "@/components/admin/admin-table-tools";
 import { CopyId } from "@/components/common/copy-id";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,7 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatETB, formatDate } from "@/lib/utils";
+import { etbToNumber, formatETB, formatDate, formatDateTime } from "@/lib/utils";
 
 type Row = Awaited<ReturnType<typeof getAllInstallments>>[number];
 
@@ -127,7 +131,31 @@ export default function AdminInstallmentsPage() {
                       <StatusBadge value={row.status} />
                     </TableCell>
                     <TableCell>
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-end gap-1">
+                        <CountDialogButton
+                          count={row._count.payments}
+                          icon={<IconReceipt size={14} />}
+                          title={`Payments — month ${row.installmentNumber}`}
+                          description={`${row.subscription.user.name} · ${row.subscription.plan.label}`}
+                          emptyText="No payments against this installment yet."
+                        >
+                          <ul className="divide-y divide-border">
+                            {row.payments.map((p) => (
+                              <li
+                                key={p.id}
+                                className="flex items-center justify-between gap-2 py-2.5"
+                              >
+                                <span className="tabular-nums">
+                                  {formatETB(etbToNumber(p.amount))}
+                                  <span className="block text-xs text-muted-foreground">
+                                    {formatDateTime(p.createdAt)} · {p.method}
+                                  </span>
+                                </span>
+                                <StatusBadge value={p.status} />
+                              </li>
+                            ))}
+                          </ul>
+                        </CountDialogButton>
                         <RelationDialog
                           title={`Month ${row.installmentNumber} — ${row.subscription.user.name}`}
                           description={`${row.subscription.plan.apartment.name} · ${row.subscription.plan.label}`}

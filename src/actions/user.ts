@@ -301,21 +301,14 @@ export async function verifyImagePaymentAction(input: {
 export async function cancelSubscription(
   subscriptionId: string,
 ): Promise<ActionResult> {
+  // Users may not cancel subscriptions. Only an admin can change a
+  // subscription to CANCELLED (see setSubscriptionStatus in admin.ts).
+  void subscriptionId;
   const user = await getCurrentUser();
-  if (!user) return { ok: false, error: "Please sign in first." };
-
-  const updated = await prisma.subscription.updateMany({
-    where: {
-      id: subscriptionId,
-      userId: user.id,
-      status: { in: ["PENDING_PAYMENT", "ACTIVE", "PAST_DUE", "PAUSED"] },
-    },
-    data: { status: "CANCELLED", cancelledAt: new Date() },
-  });
-  if (updated.count === 0) {
-    return { ok: false, error: "This subscription cannot be cancelled." };
-  }
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/subscriptions");
-  return { ok: true, data: undefined };
+  void user;
+  return {
+    ok: false,
+    error:
+      "Subscriptions cannot be cancelled by members. Please contact Hope Apartments support if you need help.",
+  };
 }

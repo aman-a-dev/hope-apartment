@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatETB, formatDateTime } from "@/lib/utils";
+import { etbToNumber, formatETB, formatDateTime } from "@/lib/utils";
 
 type Row = Awaited<ReturnType<typeof getAllPayments>>[number];
 
@@ -53,7 +53,7 @@ export default function AdminPaymentsPage() {
 
   const total = rows
     .filter((r) => r.status === "VERIFIED")
-    .reduce((sum, r) => sum + r.amount.toNumber(), 0);
+    .reduce((sum, r) => sum + etbToNumber(r.amount), 0);
 
   return (
     <div className="space-y-6">

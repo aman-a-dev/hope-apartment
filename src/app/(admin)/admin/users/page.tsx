@@ -2,9 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconUser } from "@tabler/icons-react";
+import {
+  IconBell,
+  IconDeviceMobile,
+  IconKey,
+  IconReceipt,
+  IconSubscript,
+  IconUser,
+} from "@tabler/icons-react";
 import { getAllUsers, searchUsers, setUserRole } from "@/actions/admin";
-import { AdminToolbar, RelationDialog } from "@/components/admin/admin-table-tools";
+import {
+  AdminToolbar,
+  CountDialogButton,
+  RelationDialog,
+} from "@/components/admin/admin-table-tools";
 import { CopyId } from "@/components/common/copy-id";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -28,11 +39,52 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { formatDateTime } from "@/lib/utils";
+import { etbToNumber, formatDateTime, formatETB } from "@/lib/utils";
 import type { UserModel as User } from "@/generated/prisma/models/User";
 
 type AdminUserRow = User & {
-  _count: { subscriptions: number; payments: number };
+  _count: {
+    subscriptions: number;
+    payments: number;
+    sessions: number;
+    accounts: number;
+    notifications: number;
+  };
+  sessions: {
+    id: string;
+    expiresAt: Date | string;
+    createdAt: Date | string;
+    ipAddress: string | null;
+    userAgent: string | null;
+  }[];
+  accounts: {
+    id: string;
+    providerId: string;
+    accountId: string;
+    createdAt: Date | string;
+  }[];
+  subscriptions: {
+    id: string;
+    status: string;
+    monthsPaid: number;
+    termMonths: number;
+    createdAt: Date | string;
+    plan: { label: string };
+  }[];
+  payments: {
+    id: string;
+    amount: unknown;
+    status: string;
+    createdAt: Date | string;
+  }[];
+  notifications: {
+    id: string;
+    title: string;
+    type: string;
+    sentAt: Date | string | null;
+    failedAt: Date | string | null;
+    createdAt: Date | string;
+  }[];
 };
 
 function initials(name: string) {
@@ -56,7 +108,7 @@ export default function AdminUsersPage() {
     setLoading(true);
     try {
       const data = q.trim() ? await searchUsers(q) : await getAllUsers();
-      setUsers(data as AdminUserRow[]);
+      setUsers(data as unknown as AdminUserRow[]);
     } finally {
       setLoading(false);
     }
@@ -139,7 +191,7 @@ export default function AdminUsersPage() {
                   <TableHead>ID</TableHead>
                   <TableHead>Telegram</TableHead>
                   <TableHead>Role</TableHead>
-                  <TableHead>Subs / Payments</TableHead>
+                  <TableHead>Relations</TableHead>
                   <TableHead>Joined</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -177,8 +229,125 @@ export default function AdminUsersPage() {
                     <TableCell>
                       <StatusBadge value={user.role} />
                     </TableCell>
-                    <TableCell className="tabular-nums">
-                      {user._count.subscriptions} / {user._count.payments}
+                    <TableCell>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <CountDialogButton
+                          count={user._count.sessions}
+                          icon={<IconDeviceMobile size={14} />}
+                          title={`Sessions — ${user.name}`}
+                          description="Active sign-in sessions for this user."
+                          emptyText="No sessions recorded."
+                        >
+                          <ul className="divide-y divide-border">
+                            {user.sessions.map((s) => (
+                              <li key={s.id} className="py-2.5 text-xs">
+                                <span className="font-mono">{s.id.slice(0, 12)}…</span>{" "}
+                                · Created {formatDateTime(s.createdAt)}
+                                <span className="block text-muted-foreground">
+                                  Expires {formatDateTime(s.expiresAt)}
+                                  {s.ipAddress ? ` · IP ${s.ipAddress}` : ""}
+                                </span>
+                                {s.userAgent ? (
+                                  <span className="block truncate text-muted-foreground">
+                                    {s.userAgent}
+                                  </span>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        </CountDialogButton>
+                        <CountDialogButton
+                          count={user._count.accounts}
+                          icon={<IconKey size={14} />}
+                          title={`Accounts — ${user.name}`}
+                          description="Linked sign-in providers."
+                          emptyText="No linked accounts."
+                        >
+                          <ul className="divide-y divide-border">
+                            {user.accounts.map((a) => (
+                              <li key={a.id} className="py-2.5 text-xs">
+                                <span className="font-medium">{a.providerId}</span> ·{" "}
+                                {a.accountId}
+                                <span className="block text-muted-foreground">
+                                  Linked {formatDateTime(a.createdAt)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </CountDialogButton>
+                        <CountDialogButton
+                          count={user._count.subscriptions}
+                          icon={<IconSubscript size={14} />}
+                          title={`Subscriptions — ${user.name}`}
+                          description="All subscriptions owned by this user."
+                          emptyText="No subscriptions yet."
+                        >
+                          <ul className="divide-y divide-border">
+                            {user.subscriptions.map((s) => (
+                              <li
+                                key={s.id}
+                                className="flex items-center justify-between gap-2 py-2.5"
+                              >
+                                <span>
+                                  <span className="font-medium">{s.plan.label}</span>
+                                  <span className="block text-xs text-muted-foreground">
+                                    {s.monthsPaid}/{s.termMonths} months ·{" "}
+                                    {formatDateTime(s.createdAt)}
+                                  </span>
+                                </span>
+                                <StatusBadge value={s.status} />
+                              </li>
+                            ))}
+                          </ul>
+                        </CountDialogButton>
+                        <CountDialogButton
+                          count={user._count.payments}
+                          icon={<IconReceipt size={14} />}
+                          title={`Payments — ${user.name}`}
+                          description="All payments made by this user."
+                          emptyText="No payments yet."
+                        >
+                          <ul className="divide-y divide-border">
+                            {user.payments.map((p) => (
+                              <li
+                                key={p.id}
+                                className="flex items-center justify-between gap-2 py-2.5"
+                              >
+                                <span className="tabular-nums">
+                                  {formatETB(etbToNumber(p.amount as never))}
+                                  <span className="block text-xs text-muted-foreground">
+                                    {formatDateTime(p.createdAt)}
+                                  </span>
+                                </span>
+                                <StatusBadge value={p.status} />
+                              </li>
+                            ))}
+                          </ul>
+                        </CountDialogButton>
+                        <CountDialogButton
+                          count={user._count.notifications}
+                          icon={<IconBell size={14} />}
+                          title={`Notifications — ${user.name}`}
+                          description="Notifications sent to this user."
+                          emptyText="No notifications yet."
+                        >
+                          <ul className="divide-y divide-border">
+                            {user.notifications.map((n) => (
+                              <li key={n.id} className="py-2.5">
+                                <span className="font-medium">{n.title}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {formatDateTime(n.createdAt)} ·{" "}
+                                  {n.sentAt
+                                    ? "Delivered to Telegram"
+                                    : n.failedAt
+                                      ? "Telegram delivery failed"
+                                      : "Not sent"}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </CountDialogButton>
+                      </div>
                     </TableCell>
                     <TableCell>{formatDateTime(user.createdAt)}</TableCell>
                     <TableCell>
@@ -189,15 +358,15 @@ export default function AdminUsersPage() {
                         >
                           <div className="grid grid-cols-2 gap-3">
                             <div className="rounded-xl bg-muted/60 p-3">
-                              <p className="text-xs text-muted-foreground">Subscriptions</p>
+                              <p className="text-xs text-muted-foreground">Sessions</p>
                               <p className="mt-1 text-lg font-semibold tabular-nums">
-                                {user._count.subscriptions}
+                                {user._count.sessions}
                               </p>
                             </div>
                             <div className="rounded-xl bg-muted/60 p-3">
-                              <p className="text-xs text-muted-foreground">Payments</p>
+                              <p className="text-xs text-muted-foreground">Subscriptions</p>
                               <p className="mt-1 text-lg font-semibold tabular-nums">
-                                {user._count.payments}
+                                {user._count.subscriptions}
                               </p>
                             </div>
                           </div>

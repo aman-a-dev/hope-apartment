@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   IconHome,
   IconBuildingSkyscraper,
+  IconCreditCard,
   IconInfoCircle,
   IconPhone,
   IconCertificate,
@@ -22,6 +23,7 @@ import UserMenu from "@/components/common/user-menu";
 export const navItems = [
   { label: "Home", href: "/", icon: IconHome },
   { label: "Apartments", href: "/apartments", icon: IconBuildingSkyscraper },
+  { label: "Plans", href: "/plans", icon: IconCreditCard },
   { label: "About", href: "/about", icon: IconInfoCircle },
   { label: "Contact", href: "/contact", icon: IconPhone },
   { label: "Certificates", href: "/certificates", icon: IconCertificate },

@@ -100,3 +100,57 @@ export function RelationDialog({
     </Dialog>
   );
 }
+
+/**
+ * Count badge like "3 📱" — shows a relation count with an icon and
+ * opens a dialog listing every related record.
+ */
+export function CountDialogButton({
+  count,
+  icon,
+  title,
+  description,
+  children,
+  emptyText = "Nothing here yet.",
+}: {
+  count: number;
+  icon: ReactNode;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  emptyText?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5 tabular-nums"
+            aria-label={`${title} (${count})`}
+            title={title}
+          />
+        }
+      >
+        <span className="tabular-nums">{count}</span>
+        {icon}
+      </DialogTrigger>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description ? <DialogDescription>{description}</DialogDescription> : null}
+        </DialogHeader>
+        <div className="space-y-4 text-sm">
+          {count === 0 ? (
+            <p className="text-muted-foreground">{emptyText}</p>
+          ) : (
+            children
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

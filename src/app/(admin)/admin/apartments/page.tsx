@@ -1,12 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { IconBuildingSkyscraper } from "@tabler/icons-react";
-import { getAllApartments } from "@/actions/admin";
-import { AdminToolbar, RelationDialog } from "@/components/admin/admin-table-tools";
+import { useRouter } from "next/navigation";
+import { IconBuildingSkyscraper, IconCreditCard, IconPencil } from "@tabler/icons-react";
+import { getAllApartments, updateApartment } from "@/actions/admin";
+import {
+  AdminToolbar,
+  CountDialogButton,
+  RelationDialog,
+} from "@/components/admin/admin-table-tools";
 import { CopyId } from "@/components/common/copy-id";
 import { StatusBadge } from "@/components/common/status-badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Empty,
   EmptyDescription,
@@ -14,7 +29,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -23,11 +42,129 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatETB } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
+import { etbToNumber, formatETB } from "@/lib/utils";
 
 type Row = Awaited<ReturnType<typeof getAllApartments>>[number];
 
+function EditApartmentDialog({
+  apartment,
+  onSaved,
+}: {
+  apartment: Row;
+  onSaved: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [name, setName] = useState(apartment.name);
+  const [code, setCode] = useState(apartment.code);
+  const [sizeSqm, setSizeSqm] = useState(
+    apartment.sizeSqm != null ? String(apartment.sizeSqm) : "",
+  );
+  const [description, setDescription] = useState(apartment.description ?? "");
+  const [imageUrl, setImageUrl] = useState(apartment.imageUrl ?? "");
+  const [sortOrder, setSortOrder] = useState(String(apartment.sortOrder));
+  const [isActive, setIsActive] = useState(apartment.isActive);
+
+  const save = async () => {
+    const size = sizeSqm.trim() === "" ? null : Number(sizeSqm);
+    const sort = Number(sortOrder);
+    if (!name.trim() || !code.trim() || !Number.isFinite(sort)) {
+      toast.add({ title: "Check the fields", description: "Name, code and sort order are required.", type: "error" });
+      return;
+    }
+    if (size !== null && (!Number.isFinite(size) || size <= 0)) {
+      toast.add({ title: "Invalid size", description: "Size must be a positive number or empty.", type: "error" });
+      return;
+    }
+    setSaving(true);
+    const result = await updateApartment({
+      id: apartment.id,
+      name: name.trim(),
+      code: code.trim(),
+      sizeSqm: size,
+      description: description.trim() === "" ? null : description.trim(),
+      imageUrl: imageUrl.trim() === "" ? null : imageUrl.trim(),
+      sortOrder: Math.trunc(sort),
+      isActive,
+    });
+    setSaving(false);
+    if (!result.ok) {
+      toast.add({ title: "Could not save apartment", description: result.error, type: "error" });
+      return;
+    }
+    toast.add({ title: "Apartment updated", description: name.trim(), type: "success" });
+    setOpen(false);
+    onSaved();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        render={
+          <Button type="button" variant="outline" size="sm" className="gap-1.5">
+            <IconPencil size={14} /> Edit
+          </Button>
+        }
+      />
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Edit apartment</DialogTitle>
+          <DialogDescription>
+            Changes apply to the public catalogue immediately. Existing
+            subscribers keep their snapshotted prices.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="apt-name">Name</Label>
+              <Input id="apt-name" value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="apt-code">Code</Label>
+              <Input id="apt-code" value={code} onChange={(e) => setCode(e.target.value)} />
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="apt-size">Size (m²)</Label>
+              <Input id="apt-size" inputMode="numeric" value={sizeSqm} onChange={(e) => setSizeSqm(e.target.value)} placeholder="e.g. 30" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="apt-sort">Sort order</Label>
+              <Input id="apt-sort" inputMode="numeric" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="apt-desc">Description</Label>
+            <Textarea id="apt-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="apt-image">Image URL</Label>
+            <Input id="apt-image" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://…" />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={isActive} onCheckedChange={(v) => setIsActive(v === true)} />
+            Active (visible on the public site)
+          </label>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="button" onClick={() => void save()} disabled={saving}>
+            {saving ? <Spinner /> : null} Save changes
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function AdminApartmentsPage() {
+  const router = useRouter();
   const [apartments, setApartments] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -103,7 +240,7 @@ export default function AdminApartmentsPage() {
                   <TableHead>Size</TableHead>
                   <TableHead>Plans</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Relations</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -119,12 +256,35 @@ export default function AdminApartmentsPage() {
                     <TableCell className="tabular-nums">
                       {apt.sizeSqm ? `${apt.sizeSqm} m²` : "—"}
                     </TableCell>
-                    <TableCell className="tabular-nums">{apt.plans.length}</TableCell>
+                    <TableCell>
+                      <CountDialogButton
+                        count={apt.plans.length}
+                        icon={<IconCreditCard size={14} />}
+                        title={`Plans — ${apt.name}`}
+                        description={apt.description ?? undefined}
+                        emptyText="No plans for this apartment yet."
+                      >
+                        <ul className="divide-y divide-border">
+                          {apt.plans.map((plan) => (
+                            <li key={plan.id} className="flex items-center justify-between py-2.5">
+                              <span>
+                                <span className="font-medium">{plan.label}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {Math.round(plan.termMonths / 12)} years ·{" "}
+                                  {formatETB(etbToNumber(plan.monthlyPrice))}/mo
+                                </span>
+                              </span>
+                              <StatusBadge value={plan.isActive ? "ACTIVE" : "CANCELLED"} />
+                            </li>
+                          ))}
+                        </ul>
+                      </CountDialogButton>
+                    </TableCell>
                     <TableCell>
                       <StatusBadge value={apt.isActive ? "ACTIVE" : "CANCELLED"} />
                     </TableCell>
                     <TableCell>
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-end gap-1">
                         <RelationDialog
                           title={apt.name}
                           description={apt.description ?? undefined}
@@ -148,6 +308,13 @@ export default function AdminApartmentsPage() {
                             ))}
                           </ul>
                         </RelationDialog>
+                        <EditApartmentDialog
+                          apartment={apt}
+                          onSaved={() => {
+                            router.refresh();
+                            void load();
+                          }}
+                        />
                       </div>
                     </TableCell>
                   </TableRow>

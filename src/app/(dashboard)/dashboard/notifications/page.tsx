@@ -13,6 +13,13 @@ import { formatDateTime, humanizeEnum } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+/** Delivery is derived from the row — there is no status enum/column. */
+function deliveryValue(n: { sentAt: unknown; failedAt: unknown }): string {
+  if (n.sentAt) return "SENT";
+  if (n.failedAt) return "FAILED";
+  return "PENDING";
+}
+
 export default async function NotificationsPage() {
   const notifications = await getMyNotifications();
 
@@ -55,7 +62,7 @@ export default async function NotificationsPage() {
                       {n.sentAt ? ` · Sent ${formatDateTime(n.sentAt)}` : ""}
                     </p>
                   </div>
-                  <StatusBadge value={n.status} className="shrink-0" />
+                  <StatusBadge value={deliveryValue(n)} className="shrink-0" />
                 </li>
               ))}
             </ul>

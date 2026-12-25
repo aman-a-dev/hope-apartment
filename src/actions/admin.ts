@@ -127,7 +127,28 @@ export async function searchUsers(query: string) {
         }
       : undefined,
     include: {
-      _count: { select: { subscriptions: true, payments: true } },
+      sessions: { take: 20, orderBy: { createdAt: "desc" } },
+      accounts: {
+        take: 10,
+        orderBy: { createdAt: "desc" },
+        select: { id: true, providerId: true, accountId: true, createdAt: true },
+      },
+      subscriptions: {
+        take: 20,
+        orderBy: { createdAt: "desc" },
+        include: { plan: { select: { label: true } } },
+      },
+      payments: { take: 20, orderBy: { createdAt: "desc" } },
+      notifications: { take: 20, orderBy: { createdAt: "desc" } },
+      _count: {
+        select: {
+          subscriptions: true,
+          payments: true,
+          sessions: true,
+          accounts: true,
+          notifications: true,
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
     take: 100,
@@ -138,52 +159,143 @@ export async function getAllUsers() {
   return searchUsers("");
 }
 
+/**
+ * Prisma Decimal instances lose their methods when crossing the
+ * Server Action boundary (they arrive as strings/plain objects), so
+ * every Decimal field is converted to a plain number here. Client
+ * components must never call `.toNumber()` on action results.
+ */
+function dec(value: { toNumber: () => number }): number {
+  return value.toNumber();
+}
+
 export async function getAllApartments() {
   if (!(await requireAdminUser())) return [];
-  return prisma.apartment.findMany({
+  const rows = await prisma.apartment.findMany({
     include: { plans: { orderBy: { termMonths: "asc" } } },
     orderBy: { sortOrder: "asc" },
   });
+  return rows.map((a) => ({
+    ...a,
+    plans: a.plans.map((p) => ({
+      ...p,
+      monthlyPrice: dec(p.monthlyPrice),
+      totalPrice: dec(p.totalPrice),
+    })),
+  }));
 }
 
 export async function getAllPlans() {
   if (!(await requireAdminUser())) return [];
-  return prisma.plan.findMany({
-    include: { apartment: true },
+  const rows = await prisma.plan.findMany({
+    include: {
+      apartment: true,
+      subscriptions: {
+        take: 20,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          status: true,
+          monthsPaid: true,
+          termMonths: true,
+          createdAt: true,
+          user: { select: { name: true } },
+        },
+      },
+      _count: { select: { subscriptions: true } },
+    },
     orderBy: [{ apartment: { sortOrder: "asc" } }, { termMonths: "asc" }],
   });
+  return rows.map((p) => ({
+    ...p,
+    monthlyPrice: dec(p.monthlyPrice),
+    totalPrice: dec(p.totalPrice),
+  }));
 }
 
 export async function getAllSubscriptions() {
   if (!(await requireAdminUser())) return [];
-  return prisma.subscription.findMany({
+  const rows = await prisma.subscription.findMany({
     include: {
       user: { select: { id: true, name: true, email: true, telegramUsername: true } },
-      plan: { include: { apartment: true } },
+      plan: {
+        include: {
+          apartment: true,
+          _count: { select: { subscriptions: true } },
+        },
+      },
+      payments: { take: 30, orderBy: { createdAt: "desc" } },
+      installments: { take: 30, orderBy: { installmentNumber: "asc" } },
       _count: { select: { payments: true, installments: true } },
     },
     orderBy: { createdAt: "desc" },
     take: 200,
   });
+  return rows.map((s) => ({
+    ...s,
+    monthlyPrice: dec(s.monthlyPrice),
+    totalPrice: dec(s.totalPrice),
+    plan: {
+      ...s.plan,
+      monthlyPrice: dec(s.plan.monthlyPrice),
+      totalPrice: dec(s.plan.totalPrice),
+    },
+    payments: s.payments.map((p) => ({ ...p, amount: dec(p.amount) })),
+    installments: s.installments.map((i) => ({
+      ...i,
+      amountDue: dec(i.amountDue),
+      amountPaid: dec(i.amountPaid),
+    })),
+  }));
 }
 
 export async function getAllPayments() {
   if (!(await requireAdminUser())) return [];
-  return prisma.payment.findMany({
+  const rows = await prisma.payment.findMany({
     include: {
       user: { select: { id: true, name: true, email: true } },
       subscription: {
         include: { plan: { include: { apartment: true } } },
       },
+      installment: {
+        select: {
+          id: true,
+          installmentNumber: true,
+          status: true,
+          amountDue: true,
+          amountPaid: true,
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
     take: 200,
   });
+  return rows.map((p) => ({
+    ...p,
+    amount: dec(p.amount),
+    subscription: {
+      ...p.subscription,
+      monthlyPrice: dec(p.subscription.monthlyPrice),
+      totalPrice: dec(p.subscription.totalPrice),
+      plan: {
+        ...p.subscription.plan,
+        monthlyPrice: dec(p.subscription.plan.monthlyPrice),
+        totalPrice: dec(p.subscription.plan.totalPrice),
+      },
+    },
+    installment: p.installment
+      ? {
+          ...p.installment,
+          amountDue: dec(p.installment.amountDue),
+          amountPaid: dec(p.installment.amountPaid),
+        }
+      : null,
+  }));
 }
 
 export async function getAllInstallments() {
   if (!(await requireAdminUser())) return [];
-  return prisma.installment.findMany({
+  const rows = await prisma.installment.findMany({
     include: {
       subscription: {
         include: {
@@ -191,10 +303,28 @@ export async function getAllInstallments() {
           plan: { include: { apartment: true } },
         },
       },
+      payments: { take: 20, orderBy: { createdAt: "desc" } },
+      _count: { select: { payments: true } },
     },
     orderBy: { dueDate: "asc" },
     take: 200,
   });
+  return rows.map((i) => ({
+    ...i,
+    amountDue: dec(i.amountDue),
+    amountPaid: dec(i.amountPaid),
+    subscription: {
+      ...i.subscription,
+      monthlyPrice: dec(i.subscription.monthlyPrice),
+      totalPrice: dec(i.subscription.totalPrice),
+      plan: {
+        ...i.subscription.plan,
+        monthlyPrice: dec(i.subscription.plan.monthlyPrice),
+        totalPrice: dec(i.subscription.plan.totalPrice),
+      },
+    },
+    payments: i.payments.map((p) => ({ ...p, amount: dec(p.amount) })),
+  }));
 }
 
 export async function getAllNotifications() {
@@ -317,6 +447,92 @@ export async function togglePlanActive(
   return { ok: true, data: undefined };
 }
 
+const apartmentUpdateSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(2).max(120),
+  code: z.string().trim().min(1).max(40),
+  sizeSqm: z.number().int().positive().max(100000).nullable(),
+  description: z.string().trim().max(2000).nullable(),
+  imageUrl: z.string().trim().max(1000).nullable(),
+  sortOrder: z.number().int().min(0).max(10000),
+  isActive: z.boolean(),
+});
+
+export async function updateApartment(input: {
+  id: string;
+  name: string;
+  code: string;
+  sizeSqm: number | null;
+  description: string | null;
+  imageUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}): Promise<ActionResult> {
+  if (!(await requireAdminUser())) {
+    return { ok: false, error: "Admin access required." };
+  }
+  const parsed = apartmentUpdateSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Check the apartment fields and try again." };
+  }
+  const { id, ...data } = parsed.data;
+  try {
+    await prisma.apartment.update({ where: { id }, data });
+  } catch {
+    return { ok: false, error: "Could not save. The code may already be in use." };
+  }
+  revalidateAdmin();
+  revalidatePath("/apartments");
+  revalidatePath("/plans");
+  return { ok: true, data: undefined };
+}
+
+const planUpdateSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().trim().min(2).max(120),
+  monthlyPrice: z.number().positive().max(10_000_000),
+  isActive: z.boolean(),
+});
+
+/**
+ * Dialog edit for a plan. Only label/price/active are editable:
+ * termMonths and apartmentId define the plan's identity (unique
+ * together) and existing subscriptions snapshot term + price, so
+ * changing them here would silently corrupt history.
+ */
+export async function updatePlan(input: {
+  id: string;
+  label: string;
+  monthlyPrice: number;
+  isActive: boolean;
+}): Promise<ActionResult> {
+  if (!(await requireAdminUser())) {
+    return { ok: false, error: "Admin access required." };
+  }
+  const parsed = planUpdateSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Enter a valid label and monthly price." };
+  }
+  const plan = await prisma.plan.findUnique({
+    where: { id: parsed.data.id },
+    select: { termMonths: true },
+  });
+  if (!plan) return { ok: false, error: "Plan not found." };
+  await prisma.plan.update({
+    where: { id: parsed.data.id },
+    data: {
+      label: parsed.data.label,
+      monthlyPrice: parsed.data.monthlyPrice,
+      totalPrice: parsed.data.monthlyPrice * plan.termMonths,
+      isActive: parsed.data.isActive,
+    },
+  });
+  revalidateAdmin();
+  revalidatePath("/apartments");
+  revalidatePath("/plans");
+  return { ok: true, data: undefined };
+}
+
 const announcementSchema = z.object({
   title: z.string().trim().min(3).max(120),
   message: z.string().trim().min(5).max(2000),
@@ -326,7 +542,7 @@ export async function sendAnnouncement(input: {
   title: string;
   message: string;
 }): Promise<
-  ActionResult<{ created: number; sent: number; failed: number }>
+  ActionResult<{ created: number; sent: number; failed: number; noTelegram: number }>
 > {
   if (!(await requireAdminUser())) {
     return { ok: false, error: "Admin access required." };

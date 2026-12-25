@@ -3,18 +3,15 @@ import {
   formatNotificationHtml,
   sendTelegramMessage,
 } from "@/lib/telegram";
-import type {
-  NotificationStatus,
-  NotificationType,
-} from "@/generated/prisma/enums";
+import type { NotificationType } from "@/generated/prisma/enums";
 
 /**
  * Notification persistence + Telegram delivery (server-side only).
  *
- * Every notification is first stored as PENDING, then delivery is
- * attempted via the Telegram bot and the row is marked SENT or FAILED
- * (with a failureReason). Delivery failures never throw to callers —
- * a broken bot must not break payments.
+ * There is no delivery-status enum: outcome is derived from the row —
+ * `sentAt` set = delivered to Telegram, `failedAt`/`failureReason` set =
+ * delivery failed, neither = not attempted yet. Delivery failures never
+ * throw to callers — a broken bot must not break payments.
  */
 
 export interface CreateNotificationInput {
@@ -25,6 +22,8 @@ export interface CreateNotificationInput {
   subscriptionId?: string | null;
   paymentId?: string | null;
 }
+
+export type DeliveryOutcome = "sent" | "failed" | "skipped";
 
 export async function createNotification(
   input: CreateNotificationInput,
@@ -38,7 +37,6 @@ export async function createNotification(
         message: input.message,
         subscriptionId: input.subscriptionId ?? null,
         paymentId: input.paymentId ?? null,
-        status: "PENDING",
       },
     });
     await deliverNotification(notification.id);
@@ -50,28 +48,24 @@ export async function createNotification(
 /** Attempt Telegram delivery for one stored notification. */
 export async function deliverNotification(
   notificationId: string,
-): Promise<NotificationStatus | null> {
+): Promise<DeliveryOutcome | null> {
   const notification = await prisma.notification.findUnique({
     where: { id: notificationId },
     include: { user: { select: { telegramId: true } } },
   });
   if (!notification) return null;
-  if (notification.status === "SENT") return "SENT";
+  if (notification.sentAt) return "sent";
 
   const fail = async (reason: string) => {
     await prisma.notification.update({
       where: { id: notificationId },
-      data: {
-        status: "FAILED",
-        failedAt: new Date(),
-        failureReason: reason.slice(0, 500),
-      },
+      data: { failedAt: new Date(), failureReason: reason.slice(0, 500) },
     });
-    return "FAILED" as const;
+    return "failed" as const;
   };
 
   if (!notification.user.telegramId) {
-    return fail("User has no Telegram account linked");
+    return fail("User has no Telegram account linked (telegramId missing)");
   }
 
   try {
@@ -81,9 +75,9 @@ export async function deliverNotification(
     );
     await prisma.notification.update({
       where: { id: notificationId },
-      data: { status: "SENT", sentAt: new Date(), failureReason: null },
+      data: { sentAt: new Date(), failedAt: null, failureReason: null },
     });
-    return "SENT";
+    return "sent";
   } catch (error) {
     const reason =
       error instanceof Error ? error.message : "Telegram delivery failed";
@@ -93,15 +87,19 @@ export async function deliverNotification(
 
 /**
  * Broadcast an announcement to every registered user.
- * Returns delivery tallies for the admin UI.
+ * Every user gets an in-app Notification row; users with a linked
+ * Telegram id also receive the bot message. Returns delivery tallies.
  */
 export async function broadcastAnnouncement(input: {
   title: string;
   message: string;
-}): Promise<{ created: number; sent: number; failed: number }> {
-  const users = await prisma.user.findMany({ select: { id: true } });
+}): Promise<{ created: number; sent: number; failed: number; noTelegram: number }> {
+  const users = await prisma.user.findMany({
+    select: { id: true, telegramId: true },
+  });
   let sent = 0;
   let failed = 0;
+  let noTelegram = 0;
 
   for (const user of users) {
     const notification = await prisma.notification.create({
@@ -110,13 +108,16 @@ export async function broadcastAnnouncement(input: {
         type: "ANNOUNCEMENT",
         title: input.title,
         message: input.message,
-        status: "PENDING",
       },
     });
-    const status = await deliverNotification(notification.id);
-    if (status === "SENT") sent += 1;
+    if (!user.telegramId) {
+      noTelegram += 1;
+      continue;
+    }
+    const outcome = await deliverNotification(notification.id);
+    if (outcome === "sent") sent += 1;
     else failed += 1;
   }
 
-  return { created: users.length, sent, failed };
+  return { created: users.length, sent, failed, noTelegram };
 }

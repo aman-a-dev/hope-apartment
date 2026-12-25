@@ -2,9 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconSubscript } from "@tabler/icons-react";
+import { IconCalendarDue, IconReceipt, IconSubscript } from "@tabler/icons-react";
 import { getAllSubscriptions, setSubscriptionStatus } from "@/actions/admin";
-import { AdminToolbar, RelationDialog } from "@/components/admin/admin-table-tools";
+import {
+  AdminToolbar,
+  CountDialogButton,
+  RelationDialog,
+} from "@/components/admin/admin-table-tools";
 import { CopyId } from "@/components/common/copy-id";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
@@ -28,7 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { formatETB, formatDate } from "@/lib/utils";
+import { etbToNumber, formatETB, formatDate, formatDateTime } from "@/lib/utils";
 import type { SubscriptionStatus } from "@/generated/prisma/enums";
 
 type Row = Awaited<ReturnType<typeof getAllSubscriptions>>[number];
@@ -156,6 +160,57 @@ export default function AdminSubscriptionsPage() {
                       <span className="block text-xs text-muted-foreground">
                         {row._count.payments} payments · {row._count.installments} inst.
                       </span>
+                      <span className="mt-1.5 flex flex-wrap gap-1.5">
+                        <CountDialogButton
+                          count={row._count.payments}
+                          icon={<IconReceipt size={14} />}
+                          title={`Payments — ${row.user.name}`}
+                          description={`${row.plan.label} subscription payments.`}
+                          emptyText="No payments for this subscription yet."
+                        >
+                          <ul className="divide-y divide-border">
+                            {row.payments.map((p) => (
+                              <li
+                                key={p.id}
+                                className="flex items-center justify-between gap-2 py-2.5"
+                              >
+                                <span className="tabular-nums">
+                                  {formatETB(etbToNumber(p.amount))}
+                                  <span className="block text-xs text-muted-foreground">
+                                    {formatDateTime(p.createdAt)} · {p.method}
+                                  </span>
+                                </span>
+                                <StatusBadge value={p.status} />
+                              </li>
+                            ))}
+                          </ul>
+                        </CountDialogButton>
+                        <CountDialogButton
+                          count={row._count.installments}
+                          icon={<IconCalendarDue size={14} />}
+                          title={`Installments — ${row.user.name}`}
+                          description="Monthly billing periods for this subscription."
+                          emptyText="No installments yet."
+                        >
+                          <ul className="divide-y divide-border">
+                            {row.installments.map((i) => (
+                              <li
+                                key={i.id}
+                                className="flex items-center justify-between gap-2 py-2.5"
+                              >
+                                <span>
+                                  Month #{i.installmentNumber} ·{" "}
+                                  {formatDate(i.dueDate)}
+                                  <span className="block text-xs text-muted-foreground tabular-nums">
+                                    {formatETB(i.amountPaid)} / {formatETB(i.amountDue)} paid
+                                  </span>
+                                </span>
+                                <StatusBadge value={i.status} />
+                              </li>
+                            ))}
+                          </ul>
+                        </CountDialogButton>
+                      </span>
                     </TableCell>
                     <TableCell>
                       <StatusBadge value={row.status} />
@@ -171,13 +226,13 @@ export default function AdminSubscriptionsPage() {
                             <div className="rounded-xl bg-muted/60 p-3">
                               <p className="text-xs text-muted-foreground">Paid so far</p>
                               <p className="mt-1 font-semibold tabular-nums">
-                                {formatETB(row.monthlyPrice.toNumber() * row.monthsPaid)}
+                                {formatETB(etbToNumber(row.monthlyPrice) * row.monthsPaid)}
                               </p>
                             </div>
                             <div className="rounded-xl bg-muted/60 p-3">
                               <p className="text-xs text-muted-foreground">Remaining</p>
                               <p className="mt-1 font-semibold tabular-nums">
-                                {formatETB(row.monthlyPrice.toNumber() * row.monthsRemaining)}
+                                {formatETB(etbToNumber(row.monthlyPrice) * row.monthsRemaining)}
                               </p>
                             </div>
                           </div>

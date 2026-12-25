@@ -314,12 +314,6 @@ enum NotificationType {
   ANNOUNCEMENT
 }
 
-enum NotificationStatus {
-  PENDING
-  SENT
-  FAILED
-}
-
 model Notification {
   id     String @id @default(cuid())
   userId String
@@ -332,7 +326,6 @@ model Notification {
   payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
 
   type    NotificationType
-  status  NotificationStatus  @default(PENDING)
 
   title   String
   message String
@@ -346,8 +339,8 @@ model Notification {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([userId, status])
-  @@index([status, scheduledFor])
+  @@index([userId, createdAt])
+  @@index([scheduledFor])
 
   @@map("notification")
 }

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { IconArrowLeft, IconReceipt } from "@tabler/icons-react";
 import { getMySubscription } from "@/actions/user";
 import { StatusBadge } from "@/components/common/status-badge";
-import { CancelSubscriptionButton } from "@/components/dashboard/cancel-subscription-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -79,7 +78,6 @@ export default async function SubscriptionDetailPage({
                 <IconReceipt size={15} /> Pay this month
               </Link>
             ) : null}
-            {canPay ? <CancelSubscriptionButton subscriptionId={sub.id} /> : null}
           </div>
         </CardContent>
       </Card>

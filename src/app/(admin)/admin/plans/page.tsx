@@ -2,13 +2,26 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconCreditCard } from "@tabler/icons-react";
-import { getAllPlans, togglePlanActive, updatePlanPrice } from "@/actions/admin";
-import { AdminToolbar, RelationDialog } from "@/components/admin/admin-table-tools";
+import { IconCreditCard, IconPencil, IconSubscript } from "@tabler/icons-react";
+import { getAllPlans, togglePlanActive, updatePlan } from "@/actions/admin";
+import {
+  AdminToolbar,
+  CountDialogButton,
+  RelationDialog,
+} from "@/components/admin/admin-table-tools";
 import { CopyId } from "@/components/common/copy-id";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Empty,
   EmptyDescription,
@@ -30,26 +43,116 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { formatETB } from "@/lib/utils";
+import { etbToNumber, formatDateTime, formatETB, parseETBInput } from "@/lib/utils";
 
 type Row = Awaited<ReturnType<typeof getAllPlans>>[number];
+
+function EditPlanDialog({
+  plan,
+  onSaved,
+}: {
+  plan: Row;
+  onSaved: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [label, setLabel] = useState(plan.label);
+  const [price, setPrice] = useState(String(etbToNumber(plan.monthlyPrice)));
+  const [isActive, setIsActive] = useState(plan.isActive);
+
+  const save = async () => {
+    const monthly = parseETBInput(price);
+    if (!label.trim() || monthly === null || monthly <= 0) {
+      toast.add({ title: "Check the fields", description: "Enter a valid label and monthly price in ETB.", type: "error" });
+      return;
+    }
+    setSaving(true);
+    const result = await updatePlan({
+      id: plan.id,
+      label: label.trim(),
+      monthlyPrice: monthly,
+      isActive,
+    });
+    setSaving(false);
+    if (!result.ok) {
+      toast.add({ title: "Could not save plan", description: result.error, type: "error" });
+      return;
+    }
+    toast.add({
+      title: "Plan updated",
+      description: `${label.trim()} — existing subscribers keep their locked price.`,
+      type: "success",
+    });
+    setOpen(false);
+    onSaved();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        render={
+          <Button type="button" variant="outline" size="sm" className="gap-1.5">
+            <IconPencil size={14} /> Edit
+          </Button>
+        }
+      />
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Edit plan</DialogTitle>
+          <DialogDescription>
+            {plan.apartment.name} · {plan.termMonths} months ({Math.round(plan.termMonths / 12)} years).
+            Total recomputes from the term. Existing subscribers keep
+            their snapshotted price.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor={`plan-label-${plan.id}`}>Label</Label>
+            <Input
+              id={`plan-label-${plan.id}`}
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`plan-price-${plan.id}`}>Monthly price (ETB)</Label>
+            <Input
+              id={`plan-price-${plan.id}`}
+              inputMode="numeric"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              className="tabular-nums"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={isActive} onCheckedChange={(v) => setIsActive(v === true)} />
+            Active (available for new subscriptions)
+          </label>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="button" onClick={() => void save()} disabled={saving}>
+            {saving ? <Spinner /> : null} Save changes
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function AdminPlansPage() {
   const router = useRouter();
   const [plans, setPlans] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getAllPlans();
-      setPlans(data);
-      setDrafts(
-        Object.fromEntries(data.map((p) => [p.id, String(p.monthlyPrice.toNumber())])),
-      );
+      setPlans(await getAllPlans());
     } finally {
       setLoading(false);
     }
@@ -64,19 +167,6 @@ export default function AdminPlansPage() {
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
-
-  const savePrice = async (plan: Row) => {
-    setBusyId(plan.id);
-    const result = await updatePlanPrice(plan.id, drafts[plan.id] ?? "");
-    setBusyId(null);
-    if (!result.ok) {
-      toast.add({ title: "Could not save price", description: result.error, type: "error" });
-      return;
-    }
-    toast.add({ title: "Price updated", description: `${plan.label} — existing subscribers keep their locked price.`, type: "success" });
-    router.refresh();
-    void load();
-  };
 
   const toggleActive = async (plan: Row, next: boolean) => {
     setBusyId(plan.id);
@@ -98,8 +188,9 @@ export default function AdminPlansPage() {
           Plans &amp; prices ({plans.length})
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Edit the monthly ETB price — total recomputes from the term.
-          Existing subscribers are unaffected (their price is snapshotted).
+          Edit a plan&apos;s label, monthly ETB price or active state in
+          the dialog — total recomputes from the term. Existing
+          subscribers are unaffected (their price is snapshotted).
         </p>
       </div>
 
@@ -138,6 +229,7 @@ export default function AdminPlansPage() {
                   <TableHead>ID</TableHead>
                   <TableHead>Monthly (ETB)</TableHead>
                   <TableHead>Total</TableHead>
+                  <TableHead>Subscriptions</TableHead>
                   <TableHead>Active</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -154,33 +246,38 @@ export default function AdminPlansPage() {
                     <TableCell>
                       <CopyId id={plan.id} />
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Label htmlFor={`price-${plan.id}`} className="sr-only">
-                          Monthly price for {plan.label}
-                        </Label>
-                        <Input
-                          id={`price-${plan.id}`}
-                          inputMode="numeric"
-                          value={drafts[plan.id] ?? ""}
-                          onChange={(e) =>
-                            setDrafts((d) => ({ ...d, [plan.id]: e.target.value }))
-                          }
-                          className="w-32 tabular-nums"
-                        />
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={busyId === plan.id}
-                          onClick={() => void savePrice(plan)}
-                        >
-                          {busyId === plan.id ? <Spinner /> : "Save"}
-                        </Button>
-                      </div>
+                    <TableCell className="tabular-nums">
+                      {formatETB(plan.monthlyPrice)}
                     </TableCell>
                     <TableCell className="tabular-nums">
                       {formatETB(plan.totalPrice)}
+                    </TableCell>
+                    <TableCell>
+                      <CountDialogButton
+                        count={plan._count.subscriptions}
+                        icon={<IconSubscript size={14} />}
+                        title={`Subscriptions — ${plan.label}`}
+                        description={`${plan.apartment.name} · ${formatETB(plan.monthlyPrice)}/month`}
+                        emptyText="No subscriptions on this plan yet."
+                      >
+                        <ul className="divide-y divide-border">
+                          {plan.subscriptions.map((s) => (
+                            <li
+                              key={s.id}
+                              className="flex items-center justify-between gap-2 py-2.5"
+                            >
+                              <span>
+                                <span className="font-medium">{s.user.name}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {s.monthsPaid}/{s.termMonths} months ·{" "}
+                                  {formatDateTime(s.createdAt)}
+                                </span>
+                              </span>
+                              <StatusBadge value={s.status} />
+                            </li>
+                          ))}
+                        </ul>
+                      </CountDialogButton>
                     </TableCell>
                     <TableCell>
                       <span className="flex items-center gap-2">
@@ -196,7 +293,7 @@ export default function AdminPlansPage() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-end gap-1">
                         <RelationDialog
                           title={plan.label}
                           description={`${plan.apartment.name} · ${formatETB(plan.monthlyPrice)}/month`}
@@ -205,9 +302,17 @@ export default function AdminPlansPage() {
                             <p>Apartment: {plan.apartment.name} ({plan.apartment.code})</p>
                             <p>Term: {plan.termMonths} months</p>
                             <p>Total: {formatETB(plan.totalPrice)}</p>
+                            <p>Subscriptions: {plan._count.subscriptions}</p>
                             <p>Plan ID: <span className="font-mono">{plan.id}</span></p>
                           </div>
                         </RelationDialog>
+                        <EditPlanDialog
+                          plan={plan}
+                          onSaved={() => {
+                            router.refresh();
+                            void load();
+                          }}
+                        />
                       </div>
                     </TableCell>
                   </TableRow>

@@ -33,6 +33,13 @@ import { formatDateTime, humanizeEnum } from "@/lib/utils";
 
 type Row = Awaited<ReturnType<typeof getAllNotifications>>[number];
 
+/** Delivery is derived from the row — there is no status enum/column. */
+function deliveryOf(row: Row): { label: string; value: string } {
+  if (row.sentAt) return { label: "Delivered", value: "SENT" };
+  if (row.failedAt) return { label: "Failed", value: "FAILED" };
+  return { label: "Not sent", value: "PENDING" };
+}
+
 export default function AdminNotificationsPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +62,7 @@ export default function AdminNotificationsPage() {
   }, [load]);
 
   const filtered = rows.filter((r) =>
-    `${r.title} ${r.message} ${r.user.name} ${r.type} ${r.status}`
+    `${r.title} ${r.message} ${r.user.name} ${r.type} ${deliveryOf(r).label}`
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
@@ -70,7 +77,7 @@ export default function AdminNotificationsPage() {
     }
     toast.add({
       title: "Announcement sent",
-      description: `${result.data.sent} delivered on Telegram, ${result.data.failed} failed (of ${result.data.created} users).`,
+      description: `${result.data.sent} delivered on Telegram, ${result.data.failed} failed, ${result.data.noTelegram} without a linked Telegram account (of ${result.data.created} users). Everyone also gets it in-app.`,
       type: "success",
     });
     setTitle("");
@@ -137,7 +144,7 @@ export default function AdminNotificationsPage() {
         query={query}
         onQueryChange={setQuery}
         onRefresh={() => void load()}
-        placeholder="Search title, user, type or status…"
+        placeholder="Search title, user, type or delivery…"
       />
 
       <Card>
@@ -168,7 +175,7 @@ export default function AdminNotificationsPage() {
                   <TableHead>ID</TableHead>
                   <TableHead>User</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Delivery</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead className="text-right">Relations</TableHead>
                 </TableRow>
@@ -188,7 +195,10 @@ export default function AdminNotificationsPage() {
                     <TableCell>{row.user.name}</TableCell>
                     <TableCell>{humanizeEnum(row.type)}</TableCell>
                     <TableCell>
-                      <StatusBadge value={row.status} />
+                      <StatusBadge value={deliveryOf(row).value} />
+                      <span className="block text-xs text-muted-foreground">
+                        {deliveryOf(row).label}
+                      </span>
                     </TableCell>
                     <TableCell>{formatDateTime(row.createdAt)}</TableCell>
                     <TableCell>
@@ -209,6 +219,7 @@ export default function AdminNotificationsPage() {
                               <p>Payment: <span className="font-mono">{row.paymentId}</span></p>
                             ) : null}
                             <p>Sent at: {formatDateTime(row.sentAt)}</p>
+                            <p>Failed at: {formatDateTime(row.failedAt)}</p>
                             {row.failureReason ? <p>Failure: {row.failureReason}</p> : null}
                           </div>
                         </RelationDialog>

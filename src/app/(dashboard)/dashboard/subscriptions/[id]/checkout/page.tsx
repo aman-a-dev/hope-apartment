@@ -5,7 +5,7 @@ import { getMySubscription } from "@/actions/user";
 import { StatusBadge } from "@/components/common/status-badge";
 import { PaymentVerifyForm } from "@/components/payment/payment-verify-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatETB, formatDate } from "@/lib/utils";
+import { etbToNumber, formatETB, formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export default async function CheckoutPage({
   const sub = await getMySubscription(id);
   if (!sub) notFound();
 
-  const monthly = sub.monthlyPrice.toNumber();
+  const monthly = etbToNumber(sub.monthlyPrice);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
