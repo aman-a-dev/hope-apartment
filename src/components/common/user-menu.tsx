@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -45,16 +46,21 @@ export default function UserMenu({ className }: { className?: string }) {
   const { data: session, isPending } = useSession();
   const user = session?.user as
     | {
-        name?: string;
-        email?: string;
-        image?: string | null;
-        role?: string;
-        telegramUsername?: string | null;
-      }
+      name?: string;
+      email?: string;
+      image?: string | null;
+      role?: string;
+      telegramUsername?: string | null;
+    }
     | undefined;
 
   if (isPending) {
-    return <span className={cn("inline-block size-9 animate-pulse rounded-full bg-muted", className)} aria-hidden />;
+    return (
+      <span
+        className={cn("inline-block size-9 animate-pulse rounded-full bg-muted", className)}
+        aria-hidden
+      />
+    );
   }
 
   if (!user) {
@@ -97,30 +103,31 @@ export default function UserMenu({ className }: { className?: string }) {
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-60">
-        <DropdownMenuLabel className="space-y-1">
-          <span className="flex items-center gap-2 font-medium text-foreground">
-            {user.name}
-            {isAdmin ? <Badge variant="secondary">Admin</Badge> : null}
-          </span>
-          <span className="block text-xs font-normal text-muted-foreground">
-            {user.telegramUsername ? `@${user.telegramUsername}` : user.email}
-          </span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/dashboard" />}>
-          <IconLayoutDashboard /> Dashboard
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/dashboard/subscriptions" />}>
-          <IconSubscript /> My subscriptions
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/dashboard/payments" />}>
-          <IconReceipt /> Payments
-        </DropdownMenuItem>
-        {isAdmin ? (
-          <DropdownMenuItem render={<Link href="/admin" />}>
-            <IconShieldLock /> Admin panel
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="space-y-1">
+            <span className="flex items-center gap-2 font-medium text-foreground">
+              {user.name}
+              {isAdmin ? <Badge variant="secondary">Admin</Badge> : null}
+            </span>
+            <span className="block text-xs font-normal text-muted-foreground">
+              {user.telegramUsername ? `@${user.telegramUsername}` : user.email}
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuItem render={<Link href="/dashboard" />}>
+            <IconLayoutDashboard /> Dashboard
           </DropdownMenuItem>
-        ) : null}
+          <DropdownMenuItem render={<Link href="/dashboard/subscriptions" />}>
+            <IconSubscript /> My subscriptions
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/dashboard/payments" />}>
+            <IconReceipt /> Payments
+          </DropdownMenuItem>
+          {isAdmin ? (
+            <DropdownMenuItem render={<Link href="/admin" />}>
+              <IconShieldLock /> Admin panel
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={signOut}>
           <IconLogout /> Sign out
