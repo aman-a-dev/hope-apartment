@@ -347,7 +347,7 @@ export default function Hero() {
                     variants={lineReveal}
                     className="inline-block origin-bottom will-change-transform"
                   >
-                    Live today.
+                    Live today,
                   </motion.span>
                 </span>
                 <span className="block overflow-hidden py-0.5">
