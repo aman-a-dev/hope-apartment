@@ -1,7 +1,7 @@
 export const BRAND = {
   name: "Hope Apartments",
   description: "Live Today, Look Forward.We don't just build apartments; we create homes, build trust, and inspire better living.",
-  owner: "Amanuel Tesfaye"
+  owner: "Amanuel Tesfaye Hailemariam"
 }
 
 export const CONTACTS = {

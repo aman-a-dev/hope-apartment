@@ -1,5 +1,363 @@
+read .agents/
+
 # Database Schema
 ```prisma 
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ══════════════════════════════════════════════════
+// ENUMS
+// ══════════════════════════════════════════════════
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum SubscriptionStatus {
+  PENDING_PAYMENT  // created, waiting for first payment
+  ACTIVE           // paying normally
+  PAST_DUE         // missed a payment, in grace period
+  PAUSED           // temporarily stopped
+  COMPLETED        // paid all months
+  CANCELLED        // user/admin cancelled
+}
+
+enum PaymentStatus {
+  PENDING          // submitted, waiting on links.et
+  VERIFIED         // links.et confirmed it, paid to the right account, right amount only save verified paymentfor fail displayerrorin the ui
+  FAILED
+}
+enum PaymentMethod {
+  TELEBIRR
+  CASH
+}
+
+// receipt.source has ~19 values today (telebirr-html, cbe-pdf, boa-json...)
+// and links.et adds banks over time, so this is a plain string on Payment
+// rather than an enum you'd have to migrate every time they add one.
+
+enum AmountCheckResult {
+  EXACT
+  OVER
+  UNDER
+}
+
+enum NotificationType {
+  BILLING_REMINDER
+  PAYMENT_DUE
+  PAYMENT_VERIFIED
+  PAYMENT_FAILED
+  SUBSCRIPTION_STARTED
+  SUBSCRIPTION_COMPLETED
+  ANNOUNCEMENT
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum InstallmentStatus {
+  PENDING        // month not yet paid
+  PAID           // fully paid
+  PARTIALLY_PAID // paid less than expected
+  OVERDUE        // past grace period
+}
+
+// ══════════════════════════════════════════════════
+// USER
+// ══════════════════════════════════════════════════
+
+model User {
+  id            String    @id
+  name          String
+  email         String?
+  emailVerified Boolean   @default(false)
+  image         String?
+  
+  telegramId String? @unique
+  username   String? @unique
+  phone      String? @unique
+
+  role       UserRole @default(USER)
+
+  subscriptions  Subscription[]
+  payments       Payment[]
+  notifications  Notification[]
+  sessions      Session[]
+  accounts      Account[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([email])
+  @@map("user")
+}
+
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ══════════════════════════════════════════════════
+// APARTMENT CATALOGUE
+// ══════════════════════════════════════════════════
+
+// Mini / Meta / Medium / Mega
+model Apartment {
+  id          String  @id @default(cuid())
+  code        String  @unique  // "mini", "meta", "medium", "mega"
+  name        String              // "Mini Apartment"
+  sizeSqm     Int?                // 30, 60, 90, 120
+  description String?
+  imageUrl    String?
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+
+  plans       Plan[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("apartment")
+}
+
+// One purchasable option: apartment + term + price
+// e.g. "Mini · 30 years · 10,000/month"
+model Plan {
+  id           String @id @default(cuid())
+  apartmentId  String
+  apartment    Apartment @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+
+  label        String     // "Mini · 30 Years"
+  termMonths   Int        // 60, 120, 180, 360
+  monthlyPrice Decimal    @db.Decimal(14, 2)  // 10,000.00
+  totalPrice   Decimal    @db.Decimal(14, 2)  // 3,600,000.00
+
+  isActive     Boolean @default(true)
+
+  subscriptions Subscription[]
+
+  @@unique([apartmentId, termMonths])
+  @@index([apartmentId, isActive])
+
+  @@map("plan")
+}
+
+// ══════════════════════════════════════════════════
+// SUBSCRIPTION
+// ══════════════════════════════════════════════════
+
+model Subscription {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  planId String
+  plan   Plan   @relation(fields: [planId], references: [id])
+
+  status SubscriptionStatus @default(PENDING_PAYMENT)
+
+  // ── Price snapshot ──
+  // Copied from Plan at signup time.
+  // If admin changes plan price later, existing users are NOT affected.
+  monthlyPrice Decimal   @db.Decimal(14, 2)
+  totalPrice   Decimal   @db.Decimal(14, 2)
+  termMonths   Int
+
+  // ── Key dates ──
+  startedAt          DateTime?  // when first payment verified
+  expiresAt          DateTime?  // startedAt + termMonths
+  nextPaymentDueAt   DateTime?  // 1st of next month
+  cancelledAt        DateTime?
+
+  // ── Progress tracking ──
+  monthsPaid      Int @default(0)
+  monthsRemaining Int                // derived: termMonths - monthsPaid
+
+  // ── Grace period ──
+  gracePeriodDays Int @default(7)
+
+  installments  Installment[]
+  payments      Payment[]
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([status, nextPaymentDueAt])
+
+  @@map("subscription")
+}
+
+// ══════════════════════════════════════════════════
+// INSTALLMENTS (Monthly Billing Periods)
+// ══════════════════════════════════════════════════
+
+// Each subscription has N installments (one per month).
+// This lets you query "who hasn't paid January 2027?"
+model Installment {
+  id             String @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  installmentNumber Int   // 1, 2, 3, ... 360
+
+  // Billing period
+  periodStart DateTime     // e.g. 2027-01-01
+  periodEnd   DateTime     // e.g. 2027-01-31
+  dueDate     DateTime     // e.g. 2027-01-05
+
+  amountDue   Decimal @db.Decimal(14, 2)
+  amountPaid  Decimal @default(0) @db.Decimal(14, 2)
+
+  status InstallmentStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One installment per subscription per month
+  @@unique([subscriptionId, installmentNumber])
+  @@unique([subscriptionId, periodStart])
+  @@index([dueDate, status])
+
+  @@map("installment")
+}
+
+// ══════════════════════════════════════════════════
+// PAYMENTS
+// ══════════════════════════════════════════════════
+
+model Payment {
+  id             String @id @default(cuid())
+  userId         String
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  installmentId  String?
+  installment    Installment? @relation(fields: [installmentId], references: [id])
+
+  // ── What this payment is expected to satisfy ──
+  // Copied from the installment/subscription at submission time, so a later
+  // price change never affects what this specific payment was checked against.
+  amount Decimal @db.Decimal(14, 2)
+
+// The upstream URL links.et actually fetched. This is the real anti-duplication
+  // key: two differently-formatted pastes of the same receipt resolve to the
+  // same resolvedUrl, which receiptUrl alone would not catch.
+  resolvedUrl String? @unique
+  method      PaymentMethod @default(TELEBIRR)
+  receiptUrl String @unique
+
+  status        PaymentStatus @default(PENDING)
+  failureReason String?       // links.et's error.message, or your own "duplicate"/"mismatch" reason
+
+  
+  // Exactly what you sent to links.et and what it returned — for audits and disputes.
+  responsePayload Json?
+
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([subscriptionId, status])
+  @@index([status, createdAt])
+
+  @@map("payment")
+}
+
+// ══════════════════════════════════════════════════
+// NOTIFICATIONS
+// ══════════════════════════════════════════════════
+
+model Notification {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  paymentId String?
+  payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  type    NotificationType
+  status  NotificationStatus  @default(PENDING)
+
+  title   String
+  message String
+
+  scheduledFor  DateTime?  // for cron jobs to pick up
+  sentAt        DateTime?
+  readAt        DateTime?
+  failedAt      DateTime?
+  failureReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([status, scheduledFor])
+
+  @@map("notification")
+}
+
 ```
 # Teck Stack 
 ```json
@@ -8,7 +366,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack -H localhost",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -20,7 +378,8 @@
     "@prisma/client": "^7.10.0",
     "@tabler/icons-react": "^3.46.0",
     "@vercel/blob": "^2.9.0",
-    "better-auth": "^1.7.4",
+    "better-auth": "^1.6.35",
+    "better-auth-telegram": "^2.0.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.2.6",
     "dotenv": "^17.4.2",
@@ -28,9 +387,11 @@
     "grammy": "^1.46.0",
     "motion": "^13.2.0",
     "next": "16.3.5",
+    "next-themes": "^0.4.6",
     "pg": "^8.23.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "recharts": "^3.11.1",
     "shadcn": "^4.21.0",
     "tw-animate-css": "^1.4.0",
     "zod": "^4.6.5"
@@ -234,7 +595,7 @@ Read the relevant documentation sections before implementing. Ensure all code is
 
 ## Typescript rule 
 
-- For type definition use type definition from prisma generated types in side
+- For type definition use type definition from prisma generated types in side instead of hard coding them (there are a lot of type definition use then even for operations etc)
     - for models src/generated/prisma/models.ts this export all models from src/generated/prisma/models/*
     - For enums src/generated/prisma/enums.ts
     - also use src/generated/prisma/commonInputTypes.ts src/generated/prisma/client.ts src/generated/prisma/browser.ts

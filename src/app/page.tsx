@@ -1,14 +1,12 @@
-import Hero from "@/components/blocks/hero";
-import ContactCarousel from "@/components/blocks/contact-carousel";
-import FeatureCards from "@/components/blocks/feature-cards";
-import CertificatesShowcase from "@/components/blocks/certificates-showcase";
-import PerspectiveText from "@/components/vendor/perspective-text-scroll";
+import Hero from "@/components/blocks/home/hero";
+import ContactCarousel from "@/components/blocks/home/contact-carousel";
 import ConfidentialFolderSection from "@/components/vendor/confidential-folder";
-import BentoGallery from "@/components/blocks/bento-gallery";
+import FeatureCards from "@/components/blocks/home/feature-cards";
+import CertificatesShowcase from "@/components/blocks/home/certificates-showcase";
+import BentoGallery from "@/components/blocks/home/bento-gallery";
 import SubscriptionCard from "@/components/blocks/subscription-card";
+import SalesAwardShowcase from "@/components/blocks/home/sales-award-showcase";
 import { AnimatedThemeToggler } from "@/components/common/animated-theme-toggler";
-
-import SalesAwardShowcase from "@/components/blocks/sales-award-showcase";
 
 export default function HomePage() {
   return (
@@ -23,7 +21,6 @@ export default function HomePage() {
         <SubscriptionCard className="mx-auto max-w-md" />
       </div>
       <SalesAwardShowcase />
-      <PerspectiveText />
       <div className="flex mt-5 justify-center items-center">
         <AnimatedThemeToggler />
       </div>
