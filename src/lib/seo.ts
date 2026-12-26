@@ -18,7 +18,7 @@ import type { Metadata } from "next";
  */
 
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://hopeapartment.com";
+  process.env.NEXT_PUBLIC_SITE_URL //?? "https://hopeapartment.com";
 
 export const SITE_NAME = "Hope Apartments";
 
