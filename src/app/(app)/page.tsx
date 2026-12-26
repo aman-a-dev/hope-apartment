@@ -17,9 +17,9 @@ export default function HomePage() {
       <FeatureCards />
       <CertificatesShowcase />
       <BentoGallery />
-      <div className="mx-auto max-w-6xl px-5 py-16 md:px-8">
+      {/*<div className="mx-auto max-w-6xl px-5 py-16 md:px-8">
         <SubscriptionCard className="mx-auto max-w-md" />
-      </div>
+      </div>*/}
       <SalesAwardShowcase />
       <div className="flex mt-5 justify-center items-center">
         <AnimatedThemeToggler />

@@ -191,6 +191,7 @@ export default function ApartmentListings({
                     delay: Math.min(i * 0.05, 0.2),
                   }}
                 >
+                  <ApartmentCard apartment={apt} />
                 </motion.div>
               ))}
               <ApartmentCard apartment={commercialSpaceData} />
