@@ -21,11 +21,22 @@ export interface PaymentPlan {
   durationYears: number;
 }
 
+/** Residence = a home to live in. Commercial = a shop/retail space. */
+export type ListingKind = "residence" | "commercial";
+
 export interface ApartmentType {
   id: string;
   name: string;
   sizeSqm: number;
   pricePerSqm?: number;
+  /** Defaults to "residence" for the four apartment types. */
+  kind?: ListingKind;
+  tagline?: string;
+  description?: string;
+  features?: string[];
+  coverImage?: string;
+  /** Photo filenames under /assets/imgs/ — used by the details dialog. */
+  photos?: string[];
   paymentPlans: PaymentPlan[];
 }
 
@@ -33,12 +44,131 @@ export interface HopeApartmentsData {
   apartmentTypes: ApartmentType[];
 }
 
+const MINI_PHOTOS = [
+  "1BR - Bathroom.jpg",
+  "1BR Bath 1.jpg",
+  "1BR Bath 2.jpg",
+  "1BR Bath 3.jpg",
+  "1BR Bath 4 .jpg",
+  "1BR Bath 5.jpg",
+  "1BR Bedroom 1.jpg",
+  "1BR Kichen 1.jpg",
+  "1BR kichen 2.jpg",
+];
+
+const META_PHOTOS = [
+  "Lobby1.jpg",
+  "Lobby2.jpg",
+  "Lobby3.jpg",
+  "Lobby4.jpg",
+  "Lobby5.jpg",
+];
+
+const MEDIUM_PHOTOS = [
+  "Bed Room 1.jpg",
+  "Bed Room 2.jpg",
+  "Bed Room 3.jpg",
+  "Bed Room 4.jpg",
+  "Bed Room 5.jpg",
+  "Bath Room 1.jpg",
+  "Bath Room 2.jpg",
+  "Bath Room 3.jpg",
+  "Bath Room 4.jpg",
+  "Bath Room 5.jpg",
+  "Bedroom.jpeg",
+];
+
+const MEGA_PHOTOS = [
+  "3BR - Living 1.jpeg",
+  "3BR - Living 2.jpg",
+  "3BR - living 3.jpg",
+  "3BR - living 4.jpg",
+  "3BR - Living 5.jpg",
+  "3BR - Living 6.jpg",
+  "3BR - Living 7.jpg",
+  "3BR - Living 8.jpg",
+  "3BR - living 9.jpg",
+  "3BR - living 10.jpg",
+  "3BR - living 11.jpg",
+  "3BR - living 12.jpg",
+  "3BR - living 13.jpg",
+  "3BR - Master BR1.jpg",
+  "3BR - Master BR2.jpg",
+  "3BR - Master BR3.jpg",
+  "3BR - Master BR4.jpg",
+  "3BR - Master Closet 1.jpg",
+  "3BR - Master Closet 2.jpg",
+  "3BR - Master Closet 3.jpg",
+  "3BR - Master Closet 4.jpg",
+  "3BR - Bath 1.jpg",
+  "3BR - Bath Room 1.jpg",
+  "3BR - Closed Kichen1.jpg",
+  "3BR - Closed Kichen2.jpg",
+  "3BR - Closed Kichen3.jpeg",
+  "3BR - Laundry 1.jpg",
+  "3BR - Laundry 2.jpg",
+  "3BR Maid 1.jpg",
+];
+
+/**
+ * Commercial shop photos (public/assets/imgs/commercial-*.jpg).
+ * NOTE: commercial-8.jpg is referenced in the request but is not yet in
+ * the repo — only commercial-0.jpg … commercial-7.jpg exist in git.
+ * Add commercial-8.jpg to public/assets/imgs/ and append it here.
+ */
+const COMMERCIAL_PHOTOS = [
+  "commercial-0.jpg",
+  "commercial-1.jpg",
+  "commercial-2.jpg",
+  "commercial-3.jpg",
+  "commercial-4.jpg",
+  "commercial-5.jpg",
+  "commercial-6.jpg",
+  "commercial-7.jpg",
+];
+
+/**
+ * The one commercial listing. This is the former `commercialSpaceData`
+ * merged into the main catalogue — same id ("commercial"), size and price
+ * as before (13 m² × 115,000 ETB/m² = 1,495,000 ETB on a 12-month plan),
+ * so it seeds to Apartment{code:"commercial"} + Plan{termMonths:12}
+ * exactly like the residences.
+ */
+export const commercialApartment: ApartmentType = {
+  id: "commercial",
+  name: "Commercial Space",
+  sizeSqm: 13,
+  pricePerSqm: 115_000, // 13 × 115,000 = 1,495,000 birr
+  kind: "commercial",
+  tagline: "Shop spaces from 13 m² · 115,000 ETB per m²",
+  description:
+    "Commercial shop spaces at Hope Apartments, Addis Ababa — units from 13 m² up to 304 m², priced at 115,000 ETB per square metre. Shown here is the 13 m² entry unit: 1,495,000 ETB total on a 12-month payment plan.",
+  features: [
+    "Shop units from 13 m² up to 304 m²",
+    "Priced at 115,000 ETB per m²",
+    "13 m² entry unit — 1,495,000 ETB total",
+    "12-month payment plan",
+  ],
+  coverImage: "/assets/cover/commercial.jpg",
+  photos: COMMERCIAL_PHOTOS,
+  paymentPlans: [
+    { totalPriceBirr: 1_495_000, monthlyPaymentBirr: 124_584, durationYears: 1 },
+  ],
+};
+
 export const hopeApartmentsData: HopeApartmentsData = {
   apartmentTypes: [
     {
       id: "mini",
       name: "Mini Apartments",
       sizeSqm: 30,
+      kind: "residence",
+      tagline: "Compact one-bedroom living",
+      description:
+        "A compact 30 m² one-bedroom residence at Hope Apartments, Addis Ababa — bedroom, bathroom and kitchen in a smart, easy-to-run layout.",
+      features: ["1 bedroom", "Bathroom", "Kitchen", "30 m²"],
+      coverImage: "/assets/cover/mini.jpg",
+      photos: MINI_PHOTOS,
       paymentPlans: [
         { totalPriceBirr: 3_600_000, monthlyPaymentBirr: 10_000, durationYears: 30 },
         { totalPriceBirr: 3_060_000, monthlyPaymentBirr: 17_000, durationYears: 15 },
@@ -50,6 +180,13 @@ export const hopeApartmentsData: HopeApartmentsData = {
       id: "meta",
       name: "Meta Apartments",
       sizeSqm: 60,
+      kind: "residence",
+      tagline: "Smart 60 m² living",
+      description:
+        "A 60 m² residence at Hope Apartments, Addis Ababa with comfortable everyday living spaces and shared lobby areas.",
+      features: ["60 m² living space", "Shared lobby", "Flexible payment terms"],
+      coverImage: "/assets/cover/meta.jpg",
+      photos: META_PHOTOS,
       paymentPlans: [
         { totalPriceBirr: 5_400_000, monthlyPaymentBirr: 15_000, durationYears: 30 },
         { totalPriceBirr: 4_500_000, monthlyPaymentBirr: 25_000, durationYears: 15 },
@@ -61,6 +198,13 @@ export const hopeApartmentsData: HopeApartmentsData = {
       id: "medium",
       name: "Medium Apartments",
       sizeSqm: 90,
+      kind: "residence",
+      tagline: "Spacious family living",
+      description:
+        "A spacious 90 m² family residence at Hope Apartments, Addis Ababa with multiple bedrooms and bathrooms.",
+      features: ["Multiple bedrooms", "Multiple bathrooms", "90 m²"],
+      coverImage: "/assets/cover/medium.jpg",
+      photos: MEDIUM_PHOTOS,
       paymentPlans: [
         { totalPriceBirr: 7_200_000, monthlyPaymentBirr: 20_000, durationYears: 30 },
         { totalPriceBirr: 6_660_000, monthlyPaymentBirr: 37_000, durationYears: 15 },
@@ -72,6 +216,19 @@ export const hopeApartmentsData: HopeApartmentsData = {
       id: "mega",
       name: "Mega Apartments",
       sizeSqm: 120,
+      kind: "residence",
+      tagline: "Full family living, room to breathe",
+      description:
+        "The largest residence at Hope Apartments — 120 m² with generous living areas, a master suite with closet, closed kitchen, laundry and a maid's room.",
+      features: [
+        "3 bedrooms incl. master suite",
+        "Master closet",
+        "Closed kitchen & laundry",
+        "Maid's room",
+        "120 m²",
+      ],
+      coverImage: "/assets/cover/mega.jpg",
+      photos: MEGA_PHOTOS,
       paymentPlans: [
         { totalPriceBirr: 9_000_000, monthlyPaymentBirr: 25_000, durationYears: 30 },
         { totalPriceBirr: 8_100_000, monthlyPaymentBirr: 45_000, durationYears: 15 },
@@ -79,34 +236,23 @@ export const hopeApartmentsData: HopeApartmentsData = {
         { totalPriceBirr: 7_980_000, monthlyPaymentBirr: 133_000, durationYears: 5 },
       ],
     },
-    {
-      id: "commercial",
-      name: "Commercial Shops 13-304 Starting from 115,000/ sq. meters",
-      sizeSqm: 13,
-      pricePerSqm: 115_000, // 13 × 115,000 = 1,495,000 birr
-      paymentPlans: [
-        { totalPriceBirr: 1_495_000, monthlyPaymentBirr: 124_584, durationYears: 1 },
-      ],
-    }
+    commercialApartment,
   ],
 };
-export interface CommercialSpaceData {
-  id: string;
-  name: string;
-  sizeSqm: number;
-  pricePerSqm: number;
-  paymentPlans: PaymentPlan[];
-}
 
-export const commercialSpaceData: CommercialSpaceData = {
-  id: "commercial",
-  name: "Commercial Space",
-  sizeSqm: 13,
-  pricePerSqm: 115_000, // 13 × 115,000 = 1,495,000 birr
-  paymentPlans: [
-    { totalPriceBirr: 1_495_000, monthlyPaymentBirr: 124_584, durationYears: 1 },
-  ],
-};
+/**
+ * Backwards-compatible alias for the former standalone export.
+ * This is now literally the same object as the "commercial" entry inside
+ * `hopeApartmentsData.apartmentTypes` — there is no second copy to drift.
+ */
+export const commercialSpaceData: ApartmentType = commercialApartment;
+
+/** Lookup helper (static catalogue only; DB rows are enriched from this). */
+export function getApartmentTypeById(
+  id: string,
+): ApartmentType | undefined {
+  return hopeApartmentsData.apartmentTypes.find((apt) => apt.id === id);
+}
 
 export const certificates = [
   {

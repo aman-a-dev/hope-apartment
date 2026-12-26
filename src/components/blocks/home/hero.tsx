@@ -365,9 +365,9 @@ export default function Hero() {
                 variants={fadeUp}
                 className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base lg:mt-6 lg:max-w-xl lg:text-lg lg:leading-relaxed"
               >
-                Four home sizes in Addis Ababa, four flexible payment plans —
-                pick a size and a term, see the exact monthly number before you
-                call.
+                Four home sizes plus commercial shop spaces in Addis Ababa,
+                with flexible payment plans — pick a size and a term, see
+                the exact monthly number before you call.
               </motion.p>
 
               {/* CTA Buttons */}

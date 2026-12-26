@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { IconArrowRight, IconBuildingSkyscraper, IconCalendarTime } from "@tabler/icons-react";
+import { IconArrowRight, IconBuildingSkyscraper, IconBuildingStore, IconCalendarTime } from "@tabler/icons-react";
 import { getCatalogue } from "@/actions/user";
 import { hopeApartmentsData } from "@/lib/data";
 import { SubscribeButton } from "@/components/payment/subscribe-button";
@@ -11,10 +11,19 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Payment plans",
-  description: "Compare Hope Apartments payment plans — monthly ETB prices from 10,000 birr, terms from 5 to 30 years.",
+  description: "Compare Hope Apartments payment plans — residences from 10,000 birr/month over 5–30 years, plus commercial spaces on a 1-year plan.",
 };
 
 export const dynamic = "force-dynamic";
+
+function isCommercial(codeOrId: string, name?: string | null) {
+  return codeOrId === "commercial" || (name ?? "").toLowerCase().includes("commercial");
+}
+
+function yearsLabel(termMonthsOrYears: number, isMonths: boolean) {
+  const years = isMonths ? Math.round(termMonthsOrYears / 12) : termMonthsOrYears;
+  return years === 1 ? "1 year" : `${years} years`;
+}
 
 export default async function PlansPage() {
   let apartments: Awaited<ReturnType<typeof getCatalogue>> = [];
@@ -46,7 +55,11 @@ export default async function PlansPage() {
           {(hasDb ? apartments : []).map((apt) => (
             <div key={apt.id}>
               <h2 className="flex items-center gap-2 text-xl font-semibold">
-                <IconBuildingSkyscraper size={20} className="text-primary" />
+                {isCommercial(apt.code, apt.name) ? (
+                  <IconBuildingStore size={20} className="text-primary" />
+                ) : (
+                  <IconBuildingSkyscraper size={20} className="text-primary" />
+                )}
                 {apt.name}
                 {apt.sizeSqm ? (
                   <span className="text-sm font-normal text-muted-foreground">
@@ -60,7 +73,7 @@ export default async function PlansPage() {
                     <CardHeader>
                       <CardTitle className="flex items-center gap-1.5 text-sm">
                         <IconCalendarTime size={15} className="text-primary" />
-                        {Math.round(plan.termMonths / 12)} years
+                        {yearsLabel(plan.termMonths, true)}
                       </CardTitle>
                       <CardDescription>{plan.label}</CardDescription>
                     </CardHeader>
@@ -86,7 +99,11 @@ export default async function PlansPage() {
             ? hopeApartmentsData.apartmentTypes.map((apt) => (
                 <div key={apt.id}>
                   <h2 className="flex items-center gap-2 text-xl font-semibold">
-                    <IconBuildingSkyscraper size={20} className="text-primary" />
+                    {isCommercial(apt.id, apt.name) ? (
+                      <IconBuildingStore size={20} className="text-primary" />
+                    ) : (
+                      <IconBuildingSkyscraper size={20} className="text-primary" />
+                    )}
                     {apt.name}
                     <span className="text-sm font-normal text-muted-foreground">
                       · {apt.sizeSqm} m²
@@ -97,7 +114,7 @@ export default async function PlansPage() {
                       <Card key={plan.durationYears} className="flex flex-col">
                         <CardHeader>
                           <CardTitle className="text-sm">
-                            {plan.durationYears} years
+                            {yearsLabel(plan.durationYears, false)}
                           </CardTitle>
                           <CardDescription>
                             {apt.name} · {plan.durationYears} Years

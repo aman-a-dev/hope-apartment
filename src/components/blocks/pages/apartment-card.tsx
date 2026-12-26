@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   IconArrowUpRight,
   IconCalendarTime,
+  IconBuildingStore,
   IconPhone,
   IconPhoto,
   IconRulerMeasure,
@@ -23,11 +24,17 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-const COVER: Record<string, string> = {
+/**
+ * Cover fallback by id. Preferred source is `apartment.coverImage`
+ * (now carried on every entry in src/lib/data.ts, DB rows included
+ * via enrichment in the apartments page).
+ */
+const COVER_FALLBACK: Record<string, string> = {
   mini: "/assets/cover/mini.jpg",
   meta: "/assets/cover/meta.jpg",
   medium: "/assets/cover/medium.jpg",
   mega: "/assets/cover/mega.jpg",
+  commercial: "/assets/cover/commercial.jpg",
 };
 
 const displayPhone = CONTACTS.phoneNo.replace(
@@ -55,7 +62,11 @@ export default function ApartmentCard({
   const [planIndex, setPlanIndex] = useState(0);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const plan = apartment.paymentPlans[planIndex];
-  const cover = COVER[apartment.id] ?? "/assets/cover/commercial.jpg";
+  const isCommercial = apartment.kind === "commercial" || apartment.id === "commercial";
+  const cover =
+    apartment.coverImage ??
+    COVER_FALLBACK[apartment.id] ??
+    "/assets/cover/commercial.jpg";
 
   return (
     <>
@@ -88,11 +99,24 @@ export default function ApartmentCard({
             {apartment.sizeSqm} m²
           </span>
 
+          {/* Commercial badge */}
+          {isCommercial ? (
+            <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm">
+              <IconBuildingStore size={14} />
+              Commercial
+            </span>
+          ) : null}
+
           {/* Name */}
           <div className="absolute inset-x-4 bottom-4">
             <h3 className="font-serif text-2xl font-semibold tracking-tight text-white drop-shadow-sm sm:text-[26px]">
               {apartment.name}
             </h3>
+            {apartment.tagline ? (
+              <p className="mt-0.5 text-xs font-medium text-white/85 drop-shadow-sm">
+                {apartment.tagline}
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -122,12 +146,17 @@ export default function ApartmentCard({
                         ? "border-primary bg-primary text-primary-foreground shadow-sm"
                         : "border-border bg-background/60 text-muted-foreground hover:border-primary/50 hover:text-foreground",
                     )}
-                  >
-                    {p.durationYears} yrs
+                    >
+                    {p.durationYears === 1 ? "1 yr" : `${p.durationYears} yrs`}
                   </button>
                 );
               })}
             </div>
+            {apartment.pricePerSqm ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {fmt(apartment.pricePerSqm)} ETB per m² · {apartment.sizeSqm} m²
+              </p>
+            ) : null}
           </div>
 
           {/* Price display with animated swap */}
@@ -228,6 +257,10 @@ export default function ApartmentCard({
       <ApartmentDetailsDialog
         apartmentId={apartment.id}
         apartmentName={apartment.name}
+        description={apartment.description}
+        features={apartment.features}
+        photos={apartment.photos}
+        kind={apartment.kind}
         open={detailsOpen}
         onOpenChange={setDetailsOpen}
       />

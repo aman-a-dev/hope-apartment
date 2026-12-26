@@ -1,36 +1,52 @@
 import { getCatalogue } from "@/actions/user";
 import ApartmentListings from "@/components/blocks/pages/apartment-listings";
-import { hopeApartmentsData } from "@/lib/data";
+import { getApartmentTypeById, hopeApartmentsData } from "@/lib/data";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Apartments",
   description:
-    "Explore Mini, Meta, Medium and Mega apartments at Hope Apartments, Addis Ababa — with flexible telebirr payment plans.",
+    "Explore Mini, Meta, Medium and Mega apartments plus commercial shop spaces at Hope Apartments, Addis Ababa — with flexible telebirr payment plans.",
 };
 
 export const dynamic = "force-dynamic";
 
+/**
+ * DB rows (Apartment/Plan) carry price + name/size only — no kind, photos,
+ * features or cover. Enrich each row from the merged static catalogue in
+ * src/lib/data.ts by code/id so commercial (code "commercial", once
+ * seeded) renders with its badge, photos and per-m² price exactly like
+ * the residences. DB name/description/imageUrl still win when present.
+ */
 function toLegacyShape(apartments: Awaited<ReturnType<typeof getCatalogue>>) {
-  return apartments.map((apt) => ({
-    id: apt.code,
-    name: apt.name,
-    sizeSqm: apt.sizeSqm ?? 0,
-    description: apt.description ?? undefined,
-    imageUrl: apt.imageUrl ?? undefined,
-    plans: apt.plans.map((p) => ({
-      id: p.id,
-      label: p.label,
-      termMonths: p.termMonths,
-      monthlyPrice: p.monthlyPrice.toNumber(),
-      totalPrice: p.totalPrice.toNumber(),
-    })),
-    paymentPlans: apt.plans.map((p) => ({
-      totalPriceBirr: p.totalPrice.toNumber(),
-      monthlyPaymentBirr: p.monthlyPrice.toNumber(),
-      durationYears: Math.round(p.termMonths / 12),
-    })),
-  }));
+  return apartments.map((apt) => {
+    const meta = getApartmentTypeById(apt.code);
+    return {
+      id: apt.code,
+      name: apt.name,
+      sizeSqm: apt.sizeSqm ?? meta?.sizeSqm ?? 0,
+      kind: meta?.kind ?? (apt.code === "commercial" ? ("commercial" as const) : ("residence" as const)),
+      tagline: meta?.tagline,
+      pricePerSqm: meta?.pricePerSqm,
+      features: meta?.features,
+      photos: meta?.photos,
+      coverImage: meta?.coverImage,
+      description: apt.description ?? meta?.description,
+      imageUrl: apt.imageUrl ?? undefined,
+      plans: apt.plans.map((p) => ({
+        id: p.id,
+        label: p.label,
+        termMonths: p.termMonths,
+        monthlyPrice: p.monthlyPrice.toNumber(),
+        totalPrice: p.totalPrice.toNumber(),
+      })),
+      paymentPlans: apt.plans.map((p) => ({
+        totalPriceBirr: p.totalPrice.toNumber(),
+        monthlyPaymentBirr: p.monthlyPrice.toNumber(),
+        durationYears: Math.round(p.termMonths / 12),
+      })),
+    };
+  });
 }
 
 export default async function Page() {
@@ -43,6 +59,8 @@ export default async function Page() {
   }
 
   // Fallback: static catalogue if the database has not been seeded yet.
+  // This now includes the commercial entry (merged in src/lib/data.ts),
+  // so commercial shows even before `prisma db seed` is re-run.
   const data =
     apartments.length > 0
       ? apartments

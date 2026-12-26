@@ -133,11 +133,21 @@ const philosophy = [
   },
 ];
 
-const allPlanYears = hopeApartmentsData.apartmentTypes.flatMap((apt) =>
+// Residence terms only for the headline stats — the commercial 1-year
+// plan would otherwise turn "Fastest plan" into 1y. Commercial is still
+// counted in the sizes stat and shown in the tabs/mosaic below.
+const residenceTypes = hopeApartmentsData.apartmentTypes.filter(
+  (apt) => apt.kind !== "commercial" && apt.id !== "commercial"
+);
+const residencePlanYears = residenceTypes.flatMap((apt) =>
   apt.paymentPlans.map((plan) => plan.durationYears)
 );
-const maxPlanYears = allPlanYears.length ? Math.max(...allPlanYears) : 0;
-const minPlanYears = allPlanYears.length ? Math.min(...allPlanYears) : 0;
+const maxPlanYears = residencePlanYears.length
+  ? Math.max(...residencePlanYears)
+  : 0;
+const minPlanYears = residencePlanYears.length
+  ? Math.min(...residencePlanYears)
+  : 0;
 
 const stats = [
   {
@@ -577,7 +587,9 @@ export default function About() {
                     />
                     <div className="relative flex items-center justify-between">
                       <span className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-                        {plan.durationYears} Year Plan
+                        {plan.durationYears === 1
+                          ? "1 Year Plan"
+                          : `${plan.durationYears} Year Plan`}
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">
                         0{index + 1}

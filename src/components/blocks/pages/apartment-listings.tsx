@@ -4,14 +4,17 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   IconBuildingSkyscraper,
+  IconBuildingStore,
+  IconLayoutGrid,
   IconSearch,
   IconSparkles,
   IconX,
 } from "@tabler/icons-react";
 
-import { hopeApartmentsData, type ApartmentType, commercialSpaceData } from "@/lib/data";
+import { hopeApartmentsData, type ApartmentType, type ListingKind } from "@/lib/data";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import ApartmentCard from "./apartment-card";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -33,7 +36,6 @@ const headerItem = {
 
 export interface ListingApartment extends ApartmentType {
   description?: string;
-  imageUrl?: string;
   plans?: Array<{
     id: string;
     label: string;
@@ -43,23 +45,42 @@ export interface ListingApartment extends ApartmentType {
   }>;
 }
 
+type KindFilter = "all" | ListingKind;
+
+const KIND_TABS: Array<{ value: KindFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "residence", label: "Residences" },
+  { value: "commercial", label: "Commercial" },
+];
+
+function kindOf(apt: ListingApartment): ListingKind {
+  return apt.kind ?? (apt.id === "commercial" ? "commercial" : "residence");
+}
+
 export default function ApartmentListings({
   apartments,
 }: {
   apartments?: ListingApartment[];
 }) {
   const [query, setQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
   const all = apartments ?? hopeApartmentsData.apartmentTypes;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return all;
     return all.filter((apt) => {
+      if (kindFilter !== "all" && kindOf(apt) !== kindFilter) return false;
+      if (!q) return true;
       const haystack =
-        `${apt.id} ${apt.name} ${apt.sizeSqm} ${apt.sizeSqm}m²`.toLowerCase();
+        `${apt.id} ${apt.name} ${apt.tagline ?? ""} ${apt.description ?? ""} ${(apt.features ?? []).join(" ")} ${kindOf(apt)} ${apt.pricePerSqm ?? ""} ${apt.sizeSqm} ${apt.sizeSqm}m²`.toLowerCase();
       return haystack.includes(q);
     });
-  }, [all, query]);
+  }, [all, query, kindFilter]);
+
+  const countFor = (value: KindFilter) =>
+    value === "all"
+      ? all.length
+      : all.filter((apt) => kindOf(apt) === value).length;
 
   return (
     <section
@@ -116,8 +137,54 @@ export default function ApartmentListings({
             className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base"
           >
             Four thoughtfully sized residences — from compact one-bedrooms to
-            spacious family homes. Pick a payment term that suits you.
+            spacious family homes — plus commercial shop spaces. Pick a
+            payment term that suits you.
           </motion.p>
+
+          {/* Kind filter: All / Residences / Commercial */}
+          <motion.div
+            variants={headerItem}
+            className="mt-7 flex flex-wrap items-center justify-center gap-2"
+            role="group"
+            aria-label="Filter by residences or commercial spaces"
+          >
+            {KIND_TABS.map((tab) => {
+              const active = kindFilter === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setKindFilter(tab.value)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                      : "border-border bg-background/60 text-muted-foreground hover:border-primary/50 hover:text-foreground",
+                  )}
+                >
+                  {tab.value === "commercial" ? (
+                    <IconBuildingStore size={15} />
+                  ) : tab.value === "all" ? (
+                    <IconLayoutGrid size={15} />
+                  ) : (
+                    <IconBuildingSkyscraper size={15} />
+                  )}
+                  {tab.label}
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                      active
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {countFor(tab.value)}
+                  </span>
+                </button>
+              );
+            })}
+          </motion.div>
 
           {/* Search bar */}
           <motion.div variants={headerItem} className="mt-8">
@@ -130,7 +197,7 @@ export default function ApartmentListings({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name or size…"
+                placeholder="Search residences or commercial spaces…"
                 aria-label="Search apartments"
                 autoComplete="off"
                 className="h-12 rounded-full border-border bg-card/80 pl-11 pr-11 text-sm text-foreground shadow-sm backdrop-blur transition-all focus-visible:border-primary! focus-visible:ring-primary/25! dark:bg-card/80"
@@ -194,7 +261,6 @@ export default function ApartmentListings({
                   <ApartmentCard apartment={apt} />
                 </motion.div>
               ))}
-              {/*<ApartmentCard apartment={commercialSpaceData} />*/}
             </AnimatePresence>
           </motion.div>
 
@@ -215,11 +281,15 @@ export default function ApartmentListings({
                   No residences found
                 </h3>
                 <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                  Try a different name or size — for example “Mini” or “90”.
+                  Try a different name or size — for example “Mini”, “90” or
+                  “Commercial”.
                 </p>
                 <Button
                   variant="outline"
-                  onClick={() => setQuery("")}
+                  onClick={() => {
+                    setQuery("");
+                    setKindFilter("all");
+                  }}
                   className="mt-5 rounded-full"
                 >
                   Clear search

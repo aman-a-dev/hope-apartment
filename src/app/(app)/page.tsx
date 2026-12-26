@@ -4,7 +4,7 @@ import ConfidentialFolderSection from "@/components/vendor/confidential-folder";
 import FeatureCards from "@/components/blocks/home/feature-cards";
 import CertificatesShowcase from "@/components/blocks/home/certificates-showcase";
 import BentoGallery from "@/components/blocks/home/bento-gallery";
-import SubscriptionCard from "@/components/blocks/subscription-card";
+// import SubscriptionCard from "@/components/blocks/subscription-card";
 import SalesAwardShowcase from "@/components/blocks/home/sales-award-showcase";
 import { AnimatedThemeToggler } from "@/components/common/animated-theme-toggler";
 

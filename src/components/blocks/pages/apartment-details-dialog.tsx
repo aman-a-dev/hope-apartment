@@ -20,13 +20,17 @@ import {
 } from "@/components/ui/dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CONTACTS } from "@/lib/data";
+import { CONTACTS, getApartmentTypeById, type ListingKind } from "@/lib/data";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /**
- * Photos per apartment — matches the `unitPhotos` map from the
- * previous index.html implementation.
+ * Fallback photo map, keyed by apartment id. The primary source is now
+ * `ApartmentType.photos` in src/lib/data.ts (passed via props, or looked
+ * up from the merged catalogue) — this map is only kept so the dialog
+ * still works if it is ever rendered without catalogue data.
+ * Note: commercial-8.jpg is not in the repo yet (only 0–7 exist), so it
+ * is intentionally not listed here or in data.ts.
  */
 const UNIT_PHOTOS: Record<string, string[]> = {
   mini: [
@@ -100,7 +104,6 @@ const UNIT_PHOTOS: Record<string, string[]> = {
     "commercial-5.jpg",
     "commercial-6.jpg",
     "commercial-7.jpg",
-    "commercial-8.jpg",
   ],
 };
 
@@ -126,6 +129,10 @@ const displayPhone = CONTACTS.phoneNo.replace(
 export interface ApartmentDetailsDialogProps {
   apartmentId: string;
   apartmentName: string;
+  description?: string;
+  features?: string[];
+  photos?: string[];
+  kind?: ListingKind;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -133,10 +140,27 @@ export interface ApartmentDetailsDialogProps {
 export default function ApartmentDetailsDialog({
   apartmentId,
   apartmentName,
+  description,
+  features,
+  photos: photosProp,
+  kind: kindProp,
   open,
   onOpenChange,
 }: ApartmentDetailsDialogProps) {
-  const photos = UNIT_PHOTOS[apartmentId] ?? [];
+  const catalogueEntry = getApartmentTypeById(apartmentId);
+  const photos =
+    photosProp ?? catalogueEntry?.photos ?? UNIT_PHOTOS[apartmentId] ?? [];
+  const isCommercial =
+    kindProp === "commercial" ||
+    catalogueEntry?.kind === "commercial" ||
+    apartmentId === "commercial";
+  const resolvedDescription =
+    description ??
+    catalogueEntry?.description ??
+    (isCommercial
+      ? "A closer look inside the commercial space — shopfront, layout and finishes."
+      : `A closer look inside the ${apartmentName.toLowerCase()} layout — bedrooms, bathrooms, kitchen and finishes.`);
+  const resolvedFeatures = features ?? catalogueEntry?.features;
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(0);
 
@@ -299,9 +323,20 @@ export default function ApartmentDetailsDialog({
         {/* ───────────── Footer ───────────── */}
         <div className="p-5 pt-0">
           <DialogDescription className="mb-4 text-sm leading-relaxed text-muted-foreground">
-            A closer look inside the {apartmentName.toLowerCase()} layout —
-            bedrooms, bathrooms, kitchen and finishes.
+            {resolvedDescription}
           </DialogDescription>
+          {resolvedFeatures && resolvedFeatures.length > 0 ? (
+            <ul className="mb-4 flex flex-wrap gap-1.5">
+              {resolvedFeatures.map((feature) => (
+                <li
+                  key={feature}
+                  className="rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground"
+                >
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <Link
             href={`tel:${CONTACTS.phoneNo}`}
             className={cn(
