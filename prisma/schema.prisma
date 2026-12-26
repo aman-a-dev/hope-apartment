@@ -23,8 +23,8 @@ model User {
   telegramUsername    String?
   telegramPhoneNumber String?
   
-  phoneNumber         String?  @unique
-  phoneNumberVerified Boolean? @default(false)
+  //phoneNumber         String?  @unique
+  //phoneNumberVerified Boolean? @default(false)
 
   // Application-specific fields
   role UserRole @default(USER)
