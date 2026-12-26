@@ -3,7 +3,7 @@ import ContactCarousel from "@/components/blocks/home/contact-carousel";
 import FeatureCards from "@/components/blocks/home/feature-cards";
 import CertificatesShowcase from "@/components/blocks/home/certificates-showcase";
 import BentoGallery from "@/components/blocks/home/bento-gallery";
-// import SubscriptionCard from "@/components/blocks/subscription-card";
+import SubscriptionCard from "@/components/blocks/subscription-card";
 import SalesAwardShowcase from "@/components/blocks/home/sales-award-showcase";
 import { AnimatedThemeToggler } from "@/components/common/animated-theme-toggler";
 
