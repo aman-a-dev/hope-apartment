@@ -7,6 +7,7 @@ import {
   IconBuildingSkyscraper,
   IconHome2,
   IconBuildingStore,
+  IconShoppingBag,
   IconChevronLeft,
   IconChevronRight,
 } from "@tabler/icons-react";
@@ -77,6 +78,18 @@ export const DEFAULT_CARDS: CardItem[] = [
     accentColor: "text-primary",
     icon: <IconBuildingStore size={16} stroke={2} />,
   },
+
+  {
+    id: "commercial",
+    caption: "Commercial · ንግድ ቦታ",
+    title: "Commercial Space",
+    description:
+      "13 – 304 m² · 115,000 ETB/m² · From 1,495,000 ETB · 12-month payment plan.",
+    image: "/assets/cover/commercial.jpg",
+    accentColor: "text-primary",
+    icon: <IconShoppingBag size={16} stroke={2} />,
+  },
+
 ];
 
 export const RollingCardStack: React.FC<RollingCardStackProps> = ({

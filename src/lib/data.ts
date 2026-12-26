@@ -297,3 +297,5 @@ export const certificates = [
     category: "Professional Certification",
   },
 ] as const;
+
+
