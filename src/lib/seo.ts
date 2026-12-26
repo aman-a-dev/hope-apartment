@@ -17,8 +17,7 @@ import type { Metadata } from "next";
  *    Telegram sign-in and must never be indexed.
  */
 
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL //?? "https://hopeapartment.com";
+export const SITE_URL = /*process.env.NEXT_PUBLIC_SITE_URL*/ "https://hope-apartment.vercel.app";
 
 export const SITE_NAME = "Hope Apartments";
 
