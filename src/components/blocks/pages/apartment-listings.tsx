@@ -9,7 +9,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 
-import { hopeApartmentsData, type ApartmentType } from "@/lib/data";
+import { hopeApartmentsData, type ApartmentType, commercialSpaceData } from "@/lib/data";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import ApartmentCard from "./apartment-card";
@@ -191,9 +191,9 @@ export default function ApartmentListings({
                     delay: Math.min(i * 0.05, 0.2),
                   }}
                 >
-                  <ApartmentCard apartment={apt} />
                 </motion.div>
               ))}
+              <ApartmentCard apartment={commercialSpaceData} />
             </AnimatePresence>
           </motion.div>
 

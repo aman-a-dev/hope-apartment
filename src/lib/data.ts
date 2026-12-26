@@ -80,7 +80,23 @@ export const hopeApartmentsData: HopeApartmentsData = {
     },
   ],
 };
+export interface CommercialSpaceData {
+  id: string;
+  name: string;
+  sizeSqm: number;
+  pricePerSqm: number;
+  paymentPlans: PaymentPlan[];
+}
 
+export const commercialSpaceData: CommercialSpaceData = {
+  id: "commercial",
+  name: "Commercial Space",
+  sizeSqm: 13,
+  pricePerSqm: 115_000, // 13 × 115,000 = 1,495,000 birr
+  paymentPlans: [
+    { totalPriceBirr: 1_495_000, monthlyPaymentBirr: 124_584, durationYears: 1 },
+  ],
+};
 
 export const certificates = [
   {
