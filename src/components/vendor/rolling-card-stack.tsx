@@ -69,8 +69,8 @@ export const DEFAULT_CARDS: CardItem[] = [
   },
   {
     id: "mega",
-    caption: "Commercial · ሱቅና ቢሮ",
-    title: "Mega Shops & Offices",
+    caption: "Mega · ትላልቅ ክፍሎች",
+    title: "Mega Apartments",
     description:
       "12 – 304 m² · 115,000 ETB/m² · From 1,380,000 ETB · 50% upfront, 3-month delivery.",
     image: "/assets/cover/mega.jpg",

@@ -276,16 +276,6 @@ export const certificates = [
     date: "July 2026",
     category: "Professional Achievement",
   },
-  /*{
-    id: 3,
-    title: "Best Sales Supervisor of the Month",
-    image: "c-3.png",
-    description:
-      "Certificate of Achievement presented by DOCNAH Real Estate to Amanuel Tesfaye in recognition of outstanding performance as Best Sales Supervisor of the Month for July 2026. The award acknowledges exceptional supervision, dedication, leadership, and valuable contributions to the company's success.",
-    issuer: "DOCNAH Real Estate",
-    date: "July 2026",
-    category: "Professional Achievement",
-  },*/
   {
     id: 4,
     title: "Bachelor of Science in Medical Laboratory Sciences",
