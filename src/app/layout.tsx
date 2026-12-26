@@ -21,7 +21,7 @@ export default function RootLayout({
 }
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://hopeapartments.et";
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://hopeapartment.com";
 
 const SITE_NAME = "Hope Apartments";
 const DEFAULT_DESCRIPTION =

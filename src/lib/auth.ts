@@ -2,6 +2,8 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import prisma from "@/lib/prisma";
 import { telegram } from "better-auth-telegram";
+import { phoneNumber } from "better-auth/plugins"
+import { sendWhatsAppOTP } from "./whatsapp"
 
 /**
  * Extract Telegram identity from OIDC claims (id_token).
@@ -26,6 +28,22 @@ export const auth = betterAuth({
     provider: "postgresql",
   }),
   plugins: [
+    phoneNumber({
+      otpLength: 6,
+      expiresIn: 300,
+      allowedAttempts: 3,
+
+      sendOTP: async ({ phoneNumber, code }) => {
+        await sendWhatsAppOTP(phoneNumber, code);
+      },
+
+      signUpOnVerification: {
+        getTempEmail: (phoneNumber) =>
+          `${phoneNumber.replace("+", "")}@whatsapp.com`,
+
+        getTempName: (phoneNumber) => phoneNumber,
+      },
+    }),
     telegram({
       loginWidget: false,
       botToken: process.env.TELEGRAM_BOT_TOKEN,
