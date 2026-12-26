@@ -1,6 +1,9 @@
+// src/components/vendor/confidential-folder.tsx
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
+import { IconArrowRight } from "@tabler/icons-react";
 import {
   Card,
   CardContent,
@@ -48,7 +51,7 @@ export default function ConfidentialFolderSection() {
         viewport={{ once: true, margin: "-60px" }}
         transition={{ type: "spring", stiffness: 180, damping: 20 }}
         style={{ perspective: 1200, transformStyle: "preserve-3d" }}
-        className="w-full max-w-md cursor-pointer"
+        className="w-full max-w-md"
       >
         <Card className="relative overflow-hidden shadow-lg transition-shadow duration-300 hover:shadow-2xl">
           {/* subtle gradient accent */}
@@ -90,13 +93,19 @@ export default function ConfidentialFolderSection() {
             </p>
           </CardContent>
 
-          <CardFooter className="flex items-center justify-between">
+          <CardFooter className="flex items-center justify-between gap-3">
             <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
               Hope Apartments
             </span>
-            <span className="text-sm font-medium text-primary">
-              Live Today, Look Forward.
-            </span>
+            <motion.div whileHover={{ x: 2 }} whileTap={{ scale: 0.97 }}>
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Learn more
+                <IconArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </motion.div>
           </CardFooter>
         </Card>
       </motion.div>
