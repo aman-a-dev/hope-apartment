@@ -55,7 +55,7 @@ export default function ApartmentCard({
   const [planIndex, setPlanIndex] = useState(0);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const plan = apartment.paymentPlans[planIndex];
-  const cover = COVER[apartment.id] ?? "/assets/cover/meta.jpg";
+  const cover = COVER[apartment.id] ?? "/assets/cover/commercial.jpg";
 
   return (
     <>
