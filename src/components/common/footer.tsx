@@ -475,7 +475,7 @@ export default function Footer() {
               {phoneDisplay}
             </a>
             <a
-              href="mailto:hello@hopeapartments.com"
+              href="mailto:amanuelhoperealestate@gmail.com"
               className="group inline-flex items-center gap-2 transition-colors hover:text-foreground"
             >
               <IconMail
@@ -483,7 +483,7 @@ export default function Footer() {
                 stroke={1.75}
                 className="text-primary transition-transform duration-300 group-hover:-rotate-12"
               />
-              hello@hopeapartments.com
+              amanuelhoperealestate@gmail.com
             </a>
             <a
               href={CONTACTS.mapLocation}
