@@ -1,6 +1,5 @@
 import Hero from "@/components/blocks/home/hero";
 import ContactCarousel from "@/components/blocks/home/contact-carousel";
-import ConfidentialFolderSection from "@/components/vendor/confidential-folder";
 import FeatureCards from "@/components/blocks/home/feature-cards";
 import CertificatesShowcase from "@/components/blocks/home/certificates-showcase";
 import BentoGallery from "@/components/blocks/home/bento-gallery";
