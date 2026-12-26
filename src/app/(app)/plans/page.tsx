@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { Metadata } from "next";
 import { IconArrowRight, IconBuildingSkyscraper, IconBuildingStore, IconCalendarTime } from "@tabler/icons-react";
 import { getCatalogue } from "@/actions/user";
 import { hopeApartmentsData } from "@/lib/data";
@@ -8,11 +7,19 @@ import { formatETB, formatETBCompact } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "Payment plans",
   description: "Compare Hope Apartments payment plans — residences from 10,000 birr/month over 5–30 years, plus commercial spaces on a 1-year plan.",
-};
+  path: "/plans",
+  keywords: [
+    "Hope Apartments payment plans",
+    "10,000 birr per month apartment",
+    "telebirr installment Ethiopia",
+    "commercial space payment plan",
+  ],
+});
 
 export const dynamic = "force-dynamic";
 

@@ -1,4 +1,12 @@
 import Link from "next/link";
+import { privatePageMetadata } from "@/lib/seo";
+
+export const metadata = privatePageMetadata({
+  title: "Checkout",
+  description: "Complete your Hope Apartments installment payment securely with telebirr.",
+  path: "/dashboard/subscriptions",
+});
+
 import { notFound } from "next/navigation";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { getMySubscription } from "@/actions/user";

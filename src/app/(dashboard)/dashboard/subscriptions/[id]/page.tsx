@@ -1,4 +1,12 @@
 import Link from "next/link";
+import { privatePageMetadata } from "@/lib/seo";
+
+export const metadata = privatePageMetadata({
+  title: "Subscription details",
+  description: "Details and installment schedule for your Hope Apartments subscription.",
+  path: "/dashboard/subscriptions",
+});
+
 import { notFound } from "next/navigation";
 import { IconArrowLeft, IconReceipt } from "@tabler/icons-react";
 import { getMySubscription } from "@/actions/user";

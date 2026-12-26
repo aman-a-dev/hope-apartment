@@ -1,4 +1,12 @@
 import Link from "next/link";
+import { privatePageMetadata } from "@/lib/seo";
+
+export const metadata = privatePageMetadata({
+  title: "My payments",
+  description: "Review your Hope Apartments telebirr payments and installment history.",
+  path: "/dashboard/payments",
+});
+
 import { IconArrowRight, IconReceipt } from "@tabler/icons-react";
 import { getMyPayments } from "@/actions/user";
 import { StatusBadge } from "@/components/common/status-badge";

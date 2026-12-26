@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toast";
 import { ThemeProvider } from "@/components/common/context";
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export default function RootLayout({
   children,
@@ -20,25 +21,21 @@ export default function RootLayout({
   );
 }
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://hopeapartment.com";
-
-const SITE_NAME = "Hope Apartments";
-const DEFAULT_DESCRIPTION =
-  "Live today, look forward. Hope Apartments builds affordable homes in Addis Ababa with flexible payment plans starting from 10,000 birr a month.";
-
 export const metadata: Metadata = {
-  metadataBase: new URL("https://hope-apartment.vercel.app/"),
+  // Single source of truth (NEXT_PUBLIC_SITE_URL) so metadataBase,
+  // canonical, og:url and og:image all resolve to the same origin.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Hope Apartments",
     template: "%s | Hope Apartments",
   },
-  description: DEFAULT_DESCRIPTION,
+  description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   authors: [{ name: "Amanuel Tesfaye", url: SITE_URL }],
   creator: "Hope Apartments",
   publisher: "Hope Apartments",
   generator: "Next.js",
+  referrer: "origin-when-cross-origin",
   keywords: [
     "Hope Apartments",
     "apartments in Addis Ababa",
@@ -50,6 +47,27 @@ export const metadata: Metadata = {
     "City Square Mall",
     "property valuation Addis Ababa",
   ],
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: "Hope Apartments — Live today, look forward.",
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    locale: "en_ET",
+    countryName: "ET",
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Hope Apartments — Live today, look forward.",
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+      ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+      : {}),
+  },
   robots: {
     index: true,
     follow: true,

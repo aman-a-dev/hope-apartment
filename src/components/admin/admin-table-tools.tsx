@@ -68,11 +68,14 @@ export function RelationDialog({
   description,
   children,
   label = "View relations",
+  className,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
   label?: string;
+  /** Extra classes for DialogContent (e.g. wider dialog). */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -90,7 +93,7 @@ export function RelationDialog({
       >
         <IconEye size={16} />
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className={cn("max-h-[88vh] overflow-y-auto sm:max-w-3xl", className)}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}

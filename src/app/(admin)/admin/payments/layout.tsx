@@ -1,0 +1,11 @@
+import type { Metadata } from "next";
+
+/** Admin pages carry title + description only (no extra SEO/OG tags). */
+export const metadata: Metadata = {
+  title: 'Payments',
+  description: 'Review telebirr payments across all subscriptions.',
+};
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return children;
+}

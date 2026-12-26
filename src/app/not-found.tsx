@@ -1,9 +1,24 @@
 
 import { buttonVariants } from '@/components/ui/button';
 import type { ReactNode } from 'react';
+import type { Metadata } from 'next';
 import { IconHome } from '@tabler/icons-react';
 import Link from "next/link"
 
+/**
+ * 404 pages must never be indexed — keep the title/description useful
+ * for anyone landing here, but noindex/nofollow and no canonical.
+ */
+export const metadata: Metadata = {
+  title: "Page not found",
+  description:
+    "This page doesn't exist at Hope Apartments. Head back home to explore apartments in Addis Ababa with flexible telebirr payment plans.",
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: { index: false, follow: false },
+  },
+};
 
 
 export interface NotFoundAction {

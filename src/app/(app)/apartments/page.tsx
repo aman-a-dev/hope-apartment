@@ -1,13 +1,20 @@
 import { getCatalogue } from "@/actions/user";
 import ApartmentListings from "@/components/blocks/pages/apartment-listings";
 import { getApartmentTypeById, hopeApartmentsData } from "@/lib/data";
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "Apartments",
   description:
     "Explore Mini, Meta, Medium and Mega apartments plus commercial shop spaces at Hope Apartments, Addis Ababa — with flexible telebirr payment plans.",
-};
+  path: "/apartments",
+  keywords: [
+    "apartments in Addis Ababa",
+    "Mini Meta Medium Mega apartments",
+    "commercial shop spaces Addis Ababa",
+    "Hope Apartments catalogue",
+  ],
+});
 
 export const dynamic = "force-dynamic";
 

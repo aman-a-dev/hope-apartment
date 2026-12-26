@@ -1,3 +1,11 @@
+import { privatePageMetadata } from "@/lib/seo";
+
+export const metadata = privatePageMetadata({
+  title: "Notifications",
+  description: "Telegram notifications and announcements sent to your Hope Apartments account.",
+  path: "/dashboard/notifications",
+});
+
 import { IconBrandTelegram } from "@tabler/icons-react";
 import { getMyNotifications } from "@/actions/user";
 import { StatusBadge } from "@/components/common/status-badge";

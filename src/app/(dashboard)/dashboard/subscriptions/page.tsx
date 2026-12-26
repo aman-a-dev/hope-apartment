@@ -1,4 +1,12 @@
 import Link from "next/link";
+import { privatePageMetadata } from "@/lib/seo";
+
+export const metadata = privatePageMetadata({
+  title: "My subscriptions",
+  description: "Track your Hope Apartments apartment and commercial space subscriptions and installment progress.",
+  path: "/dashboard/subscriptions",
+});
+
 import { IconArrowRight, IconSubscript } from "@tabler/icons-react";
 import { getMySubscriptions } from "@/actions/user";
 import { StatusBadge } from "@/components/common/status-badge";

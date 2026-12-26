@@ -1,4 +1,12 @@
 import Link from "next/link";
+import { privatePageMetadata } from "@/lib/seo";
+
+export const metadata = privatePageMetadata({
+  title: "My profile",
+  description: "Your Hope Apartments profile, Telegram account and contact details.",
+  path: "/dashboard/profile",
+});
+
 import { IconShieldLock } from "@tabler/icons-react";
 import { requireUser } from "@/lib/session";
 import { StatusBadge } from "@/components/common/status-badge";

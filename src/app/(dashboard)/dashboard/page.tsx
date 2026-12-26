@@ -1,4 +1,12 @@
 import Link from "next/link";
+import { privatePageMetadata } from "@/lib/seo";
+
+export const metadata = privatePageMetadata({
+  title: "My dashboard",
+  description: "Your Hope Apartments member dashboard — subscriptions, payments and notifications in one place.",
+  path: "/dashboard",
+});
+
 import {
   IconArrowRight,
   IconBrandTelegram,

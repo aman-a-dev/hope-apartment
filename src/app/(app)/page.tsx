@@ -7,6 +7,20 @@ import BentoGallery from "@/components/blocks/home/bento-gallery";
 // import SubscriptionCard from "@/components/blocks/subscription-card";
 import SalesAwardShowcase from "@/components/blocks/home/sales-award-showcase";
 import { AnimatedThemeToggler } from "@/components/common/animated-theme-toggler";
+import { publicPageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
+
+export const metadata = publicPageMetadata({
+  title: "Hope Apartments",
+  description: SITE_DESCRIPTION,
+  path: "/",
+  keywords: [
+    "Hope Apartments",
+    "apartments in Addis Ababa",
+    "affordable housing Ethiopia",
+    "buy apartment telebirr",
+    "real estate Addis Ababa",
+  ],
+});
 
 export default function HomePage() {
   return (

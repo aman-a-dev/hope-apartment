@@ -16,6 +16,7 @@ const STATUS_STYLES: Record<string, string> = {
   OVERDUE: "bg-red-500/10 text-red-700 ring-red-500/30 dark:text-red-400",
   FAILED: "bg-red-500/10 text-red-700 ring-red-500/30 dark:text-red-400",
   CANCELLED: "bg-red-500/10 text-red-700 ring-red-500/30 dark:text-red-400",
+  EXPIRED: "bg-muted text-muted-foreground ring-border",
   PAUSED: "bg-muted text-muted-foreground ring-border",
   USER: "bg-muted text-muted-foreground ring-border",
 };
