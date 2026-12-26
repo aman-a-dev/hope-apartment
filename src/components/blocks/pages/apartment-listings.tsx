@@ -194,7 +194,7 @@ export default function ApartmentListings({
                   <ApartmentCard apartment={apt} />
                 </motion.div>
               ))}
-              <ApartmentCard apartment={commercialSpaceData} />
+              {/*<ApartmentCard apartment={commercialSpaceData} />*/}
             </AnimatePresence>
           </motion.div>
 

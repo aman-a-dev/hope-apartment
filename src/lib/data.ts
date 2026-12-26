@@ -81,7 +81,7 @@ export const hopeApartmentsData: HopeApartmentsData = {
     },
     {
       id: "commercial",
-      name: "Commercial Space",
+      name: "Commercial Shops 13-304 Starting from 115,000/ sq. meters",
       sizeSqm: 13,
       pricePerSqm: 115_000, // 13 × 115,000 = 1,495,000 birr
       paymentPlans: [

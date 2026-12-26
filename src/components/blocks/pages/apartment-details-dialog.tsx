@@ -91,6 +91,17 @@ const UNIT_PHOTOS: Record<string, string[]> = {
     "3BR - Laundry 2.jpg",
     "3BR Maid 1.jpg",
   ],
+  commercial: [
+    "commercial-0.jpg",
+    "commercial-1.jpg",
+    "commercial-2.jpg",
+    "commercial-3.jpg",
+    "commercial-4.jpg",
+    "commercial-5.jpg",
+    "commercial-6.jpg",
+    "commercial-7.jpg",
+    "commercial-8.jpg",
+  ],
 };
 
 const slideVariants = {
